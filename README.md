@@ -62,6 +62,8 @@ Almost all of the frame cost is filling pixels, so the game adjusts its resoluti
 | LOW | 0.8× | half the crowd (drawn in a few batched fills), no soft grass patches, fewer particles, no glow |
 | LOWEST | 0.6× | a third of the crowd, plain grass, fewest particles |
 
+The resolution steps only apply to the match scene (pitch, crowd, players). All words, menus and the HUD are always drawn as real text at the screen's full sharpness (up to 2×), so they never go blurry or pixelated on the lower levels.
+
 - **AUTO (the default)** measures the real frame rate. It steps down when the game runs below about 45 fps and steps back up after a stretch of smooth play. If a step down does not help (for example a 30 Hz screen or battery saver), it undoes it and keeps the nicer picture. The level that worked is remembered for the next launch.
 - **Choose it yourself** with the **🖥** button on the title screen and the pause menu (AUTO → HIGH → LOW), or from the URL: `index.html?gfx=low`, `?gfx=high`, `?gfx=auto`.
 - **The game keeps real speed on slow devices:** the simulation runs in fixed steps of at most 50 ms. A device that only draws 12 to 20 frames a second runs two or three steps per frame, so matches don't turn into slow motion and the physics behaves the same as on a fast machine.
