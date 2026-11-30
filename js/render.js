@@ -32,7 +32,8 @@ function netQuad(c, A, B, C, D, nu, nv, col) {
 }
 
 let _stars = null;
-function renderMatch(c) {
+function renderMatch(screen) {
+  let c = Scene.begin(screen); // the scene may be drawn at a lower resolution; its words are not
   const S = M.stadium;
   VW = App.W; VH = App.H; CZ = M.cam.zoom; CX = M.cam.x; CY = M.cam.y;
   SHX = (Math.random() - 0.5) * M.shake * 1.6; SHY = (Math.random() - 0.5) * M.shake * 1.6;
@@ -110,6 +111,7 @@ function renderMatch(c) {
   drawPitch(c);
   drawWallsBack(c);
   drawGoalBack(c, 0); drawGoalBack(c, 1);
+  c = Scene.mid(screen); // backdrop done (ad boards, pitch logo): everything else goes in front of it
 
   // ground decals & hazards
   for (const d of M.decals) {
@@ -225,6 +227,7 @@ function renderMatch(c) {
 
   // overhead labels (bubbles, player tags) on top of everything
   for (const p of M.all) if (!p.hidden) drawPlayerOverlay(c, p);
+  c = Scene.end(screen); // from here on (fades, HUD) draw straight onto the full-resolution screen
 
   if (M.blackout > 0) {
     const a = Math.min(1, M.blackout * 2, (4.5 - M.blackout) * 4) * 0.86;

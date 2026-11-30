@@ -62,8 +62,61 @@ function ellipse(c, x, y, rx, ry, fill, stroke, lw) {
   if (stroke) { c.strokeStyle = stroke; c.lineWidth = lw || 1; c.stroke(); }
 }
 
-function text(c, str, x, y, size, color = '#fff', align = 'center', outline = '#000', ow = null, font = FONT) {
-  c.font = `${Math.round(size)}px ${font}`;
+// ---------------- crisp text over a lower-resolution scene ----------------
+// On slower devices the match scene is drawn at a reduced resolution (see perf.js) and scaled up. Words
+// must never go through that: text drawn into the scene is queued here and drawn afterwards straight onto
+// the full-resolution screen canvas, as real vector text, with the same position, transform and alpha.
+// The scene is drawn in two layers (backdrop, then everything in front of it), so painted words such as
+// the advertising boards and the pitch logo still sit behind the players.
+const Scene = {
+  on: false, ui: 1, ratio: 1, q: [], layers: [], idx: 0, c: null,
+  _layer(i, opaque) {
+    let L = this.layers[i];
+    if (!L) { const cv = document.createElement('canvas'); L = this.layers[i] = { cv, c: cv.getContext('2d', { alpha: !opaque }) }; }
+    const w = Math.max(1, Math.round(App.W * this.ratio)), h = Math.max(1, Math.round(App.H * this.ratio));
+    if (L.cv.width !== w || L.cv.height !== h) { L.cv.width = w; L.cv.height = h; }
+    L.c.setTransform(1, 0, 0, 1, 0, 0);
+    if (!opaque) L.c.clearRect(0, 0, w, h);
+    L.c.setTransform(this.ratio, 0, 0, this.ratio, 0, 0); L.c.imageSmoothingEnabled = true; L.c.globalAlpha = 1;
+    return L.c;
+  },
+  // start the scene: returns the context to draw it on (the screen itself when it already runs at full resolution)
+  begin(main) {
+    this.ui = App.dpr; this.ratio = App.sceneDpr || App.dpr;
+    this.on = this.ratio < this.ui - 1e-3;
+    if (!this.on) return main;
+    this.q.length = 0; this.idx = 0;
+    return (this.c = this._layer(0, true));
+  },
+  _flush(main) {
+    main.save(); main.setTransform(1, 0, 0, 1, 0, 0); main.globalAlpha = 1;
+    main.drawImage(this.c.canvas, 0, 0, main.canvas.width, main.canvas.height);
+    const k = this.ui / this.ratio;
+    for (const t of this.q) {
+      const m = t.m; main.setTransform(m.a * k, m.b * k, m.c * k, m.d * k, m.e * k, m.f * k); main.globalAlpha = t.a;
+      textNow(main, ...t.args);
+    }
+    main.restore(); this.q.length = 0;
+  },
+  // the backdrop is done: put it (and its words) on screen and continue on a transparent layer in front
+  mid(main) {
+    if (!this.on) return main;
+    this._flush(main);
+    return (this.c = this._layer(1, false));
+  },
+  end(main) {
+    if (!this.on) return main;
+    this._flush(main); this.on = false; this.c = null;
+    return main;
+  },
+};
+
+function text(c, ...a) {
+  if (Scene.on && c === Scene.c) { Scene.q.push({ m: c.getTransform(), a: c.globalAlpha, args: a }); return; }
+  textNow(c, ...a);
+}
+function textNow(c, str, x, y, size, color = '#fff', align = 'center', outline = '#000', ow = null, font = FONT) {
+  c.font = `${Math.max(1, size).toFixed(1)}px ${font}`;
   c.textAlign = align; c.textBaseline = 'middle';
   if (outline) {
     c.lineJoin = 'round'; c.miterLimit = 2;

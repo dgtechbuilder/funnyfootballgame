@@ -16,7 +16,7 @@ const CAP_COLS = 5; // captain-select grid: 10 captains in two rows
 const DEFAULT_CFG = { capL: 'dayo', capR: 'ama', stadium: 'lagos', minutes: 3, difficulty: 'easy', items: true, hazards: true, golden: true, gearL: 'none', gearR: 'none' };
 
 const App = {
-  cv: null, c: null, W: 1280, H: 720, dpr: 1, t: 0,
+  cv: null, c: null, W: 1280, H: 720, dpr: 1, sceneDpr: 1, t: 0,
   screen: 'title', paused: false, pv: 'menu', ctl: { dev: 'kb1', sel: 0, cap: null }, pauseSel: 0, sel: 0, optSel: 0, resSel: 0,
   sides: { kb1: -1, kb2: 0, pad0: 0, pad1: 0, pad2: 0, pad3: 0, touch: -1 },
   opts: { voice: false, rumble: true, pvoice: 'synth' },
@@ -31,7 +31,11 @@ const App = {
     const rs = () => {
       const vv = window.visualViewport;
       const w = Math.round(vv ? vv.width : window.innerWidth), h = Math.round(vv ? vv.height : window.innerHeight);
-      this.dpr = Perf.ratio(); // below 1 on the slowest devices: fewer pixels to fill, the browser scales it up
+      // The match scene drops resolution on slow devices (below 1 on the slowest: fewer pixels to fill), but
+      // the screen canvas itself never goes below the device's own sharpness (up to 2x), so every word,
+      // menu and HUD element stays crisp. The scene is drawn at sceneDpr and scaled up (see Scene in draw.js).
+      this.sceneDpr = Perf.ratio();
+      this.dpr = Math.max(this.sceneDpr, Math.min(window.devicePixelRatio || 1, 2));
       this.W = Math.max(320, Math.min(w, window.innerWidth || w)); this.H = Math.max(200, Math.min(h, window.innerHeight || h));
       this.cv.style.width = this.W + 'px'; this.cv.style.height = this.H + 'px';
       this.cv.width = Math.round(this.W * this.dpr); this.cv.height = Math.round(this.H * this.dpr);
