@@ -179,6 +179,17 @@ With your **captain** near the opponent's goal, hold Shoot to full charge. A rin
   - With no direction at all you sidestep.
   - Dodge just as an enemy tackle arrives for a **PERFECT DODGE**: +30% speed for 1.5 s. A mistimed dodge still moves you but gives no boost.
 
+### Wall passes
+
+The side walls are part of the pitch, like in five-a-side. Use them to get the ball round a defender.
+
+- **Wall pass (a one-two with the wall):** with the ball, near a side wall, point the stick at the wall (straight at it or diagonally forward) and press **Pass**. The ball bounces off the wall and comes back onto your line further up the pitch, timed for you to run onto it. A dotted line and a ring on the grass show where it will go before you press. Press **Shoot** as it comes back to you for a first-time volley.
+- **Bank pass:** if a defender blocks a pass to a teammate and the wall is free, the pass goes off the wall around them instead of being lobbed.
+- A planned wall pass comes back livelier than an ordinary bounce, and on the thorn-bush walls of the Maasai Mara it keeps its aim instead of springing off.
+- The CPU uses wall passes too when it gets squeezed against a wall.
+
+The tuning numbers (bounce, range, how far ahead it comes back, CPU chance) live in `wall` in `js/config.js`.
+
 ### Special powers
 
 Every player has a silly power on the **POWER** button:
@@ -336,7 +347,7 @@ These all sit on top of each stadium's own hazards: lightning, power cuts, meteo
 | Item and power use | 0.15 | 0.4 | 0.85 | 1.25 | 1.7 |
 | Marking radius | 120 | 200 | 300 | 380 | 460 |
 
-Eight systems can each be switched off. All their numbers and on/off flags live in **`js/config.js`**:
+Nine systems can each be switched off. All their numbers and on/off flags live in **`js/config.js`**:
 
 - timed dodge
 - charged tackles and shots
@@ -346,6 +357,7 @@ Eight systems can each be switched off. All their numbers and on/off flags live 
 - gear
 - pitch chaos (animals and events)
 - keeper distribution
+- wall play (wall passes and bank passes)
 
 To test one mechanic on its own without editing code, add it to the URL:
 
@@ -355,7 +367,7 @@ To test one mechanic on its own without editing code, add it to the URL:
 | `index.html?mech=dodge,hyper` | only dodge and hyper strike are on |
 | `index.html?mech=-hyper,-gear` | everything except hyper strike and gear is on |
 
-Names: `dodge`, `charge`, `immobilize`, `offBall`, `hyper`, `gear`, `chaos`, `keeperPass`.
+Names: `dodge`, `charge`, `immobilize`, `offBall`, `hyper`, `gear`, `chaos`, `keeperPass`, `wall`.
 
 **Balance note:** with everything on, a 3-minute match has around 15–19 goals. The main things to change in `js/config.js`:
 

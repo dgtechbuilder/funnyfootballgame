@@ -330,7 +330,8 @@ function updateHumans(t, dt) {
       if (best === h) switchTo(h, b.owner);
     } else if (!teamHas && !keeperHolds && h.cd <= 0 && b.owner !== p && !p.charging && p.fx.magnet <= 0) { // a magnet user keeps control: the ball is coming to them
       const tgt = b.passTarget && b.passTarget.team === t ? b.passTarget : null;
-      if (tgt && !tgt.human) { switchTo(h, tgt); h.cd = 0.5; }
+      if (tgt === p) { /* running onto a wall pass (or a pass) to me: keep control */ }
+      else if (tgt && !tgt.human) { switchTo(h, tgt); h.cd = 0.5; }
       else {
         const pr = ballPredict(0.25);
         const c = freeTeammates(t, h).filter(q => q !== p && !q.human);
@@ -562,7 +563,7 @@ function moveP(p, mx, my, dt, mul) {
 function releaseBall(p) {
   const b = M.ball;
   if (b.owner === p) b.owner = null;
-  b.lockP = p; b.lockT = 0.22; b.lastTouch = p;
+  b.lockP = p; b.lockT = 0.22; b.lastTouch = p; b.bank = null;
 }
 
 function shoot(p, charge, aimY = null, perfect = false, breaker = false) {
@@ -599,6 +600,8 @@ function pass(p, cmd) {
   const hasDir = Math.hypot(dx, dy) > 0.3;
   if (!hasDir) { dx = Math.cos(p.face); dy = Math.sin(p.face); }
   const dl = Math.hypot(dx, dy) || 1; dx /= dl; dy /= dl;
+  // 9. stick pointed at a nearby side wall: play a one-two with the wall and run onto it
+  if (!cmd.passTo && hasDir) { const w = wallPassPlan(p, cmd.mx, cmd.my); if (w) { wallPass(p, w); return; } }
   let best = cmd.passTo || null, bs = -1e9;
   if (!best) {
     for (const m of T.players) {
@@ -623,7 +626,19 @@ function pass(p, cmd) {
     const t = clamp(((o.x - b.x) * ddx + (o.y - b.y) * ddy) / (d * d), 0, 1);
     if (t > 0.12 && t < 0.88 && dist(o.x, o.y, b.x + ddx * t, b.y + ddy * t) < o.r + 16) blocked = true;
   }
-  if (blocked && d > 160) {
+  let bank = blocked && d > 160 ? bankPassRoute(T, b.x, b.y, tx, ty, d) : null;
+  if (bank) { // the trip off the wall is longer, so lead the runner a little more
+    const k = bank.path / d;
+    const bx2 = clamp(best.x + best.vx * lead * 0.8 * k, 30, FW - 30), by2 = clamp(best.y + best.vy * lead * 0.8 * k, 30, FH - 30);
+    bank = bankPassRoute(T, b.x, b.y, bx2, by2, dist(b.x, b.y, bx2, by2)) || bank;
+  }
+  if (bank) {
+    // 9. lane blocked but the wall is free: bank it off the side wall around the opponent
+    const sp = clamp(380 + bank.path * 1.35, 520, 1250);
+    const ux = bank.mx - b.x, uy = bank.my - b.y, ul = Math.hypot(ux, uy) || 1;
+    b.vx = ux / ul * sp; b.vy = uy / ul * sp; b.vz = 20; b.lob = false;
+    b.bank = { e: MECH.wall.bankBounce, by: p, self: false, tx: bank.tx, ty: bank.ty, hit: false };
+  } else if (blocked && d > 160) {
     const g = GRAV * M.stadium.grav;
     const vz = clamp(260 + d * 0.22, 300, 520) * Math.sqrt(M.stadium.grav);
     const flight = 2 * vz / g;
@@ -639,6 +654,82 @@ function pass(p, cmd) {
     const h = T.humans.find(x => x.dev === p.human);
     if (h && !best.human) { switchTo(h, best); h.cd = 0.6; }
   }
+}
+
+// ---------------------------------------------------------------------------
+//  9. Wall play: bounce the ball off the side walls to get round opponents
+// ---------------------------------------------------------------------------
+// Aim a ground ball from (sx, sy) so that, after one bounce off the top or bottom wall, it rolls through (tx, ty).
+// The wall keeps only `e` of the speed into it, so the aim point is mirrored at (distance / e) behind the wall.
+function bankRoute(sx, sy, tx, ty, top, e) {
+  const Wy = top ? BALL_R : FH - BALL_R;
+  const a = Math.abs(sy - Wy), c = Math.abs(ty - Wy) / e;
+  if (a + c < 20) return null;
+  const hx = sx + (tx - sx) * a / (a + c);
+  if (hx < 50 || hx > FW - 50) return null;
+  const my = top ? Wy - c : Wy + c;
+  return { hx, hy: Wy, tx, ty, mx: tx, my, path: Math.hypot(hx - sx, Wy - sy) + Math.hypot(tx - hx, ty - Wy) };
+}
+// true when no standing opponent is within reach of the segment between t0 and t1 of its length
+function laneClear(T, ax, ay, bx, by, t0 = 0.1, t1 = 0.9, pad = 16) {
+  const dx = bx - ax, dy = by - ay, d2 = dx * dx + dy * dy || 1;
+  for (const o of other(T).players) {
+    if (!isUp(o)) continue;
+    const t = clamp(((o.x - ax) * dx + (o.y - ay) * dy) / d2, 0, 1);
+    if (t > t0 && t < t1 && dist(o.x, o.y, ax + dx * t, ay + dy * t) < o.r + pad) return false;
+  }
+  return true;
+}
+// A blocked pass to a teammate: the shortest clear route off either side wall, if it isn't a huge detour.
+function bankPassRoute(T, sx, sy, tx, ty, d) {
+  const W = MECH.wall;
+  if (!W.enabled) return null;
+  let best = null;
+  for (const top of [true, false]) {
+    const r = bankRoute(sx, sy, tx, ty, top, W.bankBounce);
+    if (!r || r.path > d * W.bankMaxDetour) continue;
+    if (!laneClear(T, sx, sy, r.hx, r.hy, 0.1, 1) || !laneClear(T, r.hx, r.hy, tx, ty, 0, 0.88)) continue;
+    if (!best || r.path < best.path) best = r;
+  }
+  return best;
+}
+// A wall pass to yourself: the stick points into a side wall that's close enough. The ball goes off the wall and
+// comes back onto your line further up, timed so it slows down about when you get there.
+function wallPassPlan(p, mx, my) {
+  const W = MECH.wall, b = M.ball;
+  if (!W.enabled || p.role === 'keeper') return null;
+  const m = Math.hypot(mx, my); if (m < 0.3) return null;
+  const dx = mx / m, dy = my / m;
+  if (Math.abs(dy) < 0.4) return null;
+  const top = dy < 0, Wy = top ? BALL_R : FH - BALL_R;
+  const a = Math.abs(b.y - Wy), reach = a / Math.abs(dy);
+  if (reach > W.selfRange) return null;
+  // a teammate standing in that direction, nearer than the wall, gets a normal pass instead
+  for (const q of p.team.players) {
+    if (q === p || !isUp(q)) continue;
+    const vx = q.x - p.x, vy = q.y - p.y, d = Math.hypot(vx, vy) || 1;
+    if (d < reach && (vx * dx + vy * dy) / d > 0.9) return null;
+  }
+  const sx = Math.abs(dx) > 0.2 ? Math.sign(dx) : p.team.dir;
+  const tx = clamp(p.x + sx * (W.selfAhead + a * 0.6), 70, FW - 70);
+  if (Math.abs(tx - p.x) < 150) return null; // squeezed into a corner: no room for it to come back
+  const ty = clamp(p.y + (top ? 24 : -24), 40, FH - 40);
+  const r = bankRoute(b.x, b.y, tx, ty, top, W.bankBounce);
+  if (!r) return null;
+  // time it to the run: the ball should cover its path in about the time you take to reach the target
+  const run = Math.abs(tx - p.x) / (p.speed * 0.95), k = 1.05 * M.stadium.ballFric;
+  r.speed = clamp(r.path * k / (1 - Math.exp(-k * run)), W.selfMinSpeed, W.selfMaxSpeed);
+  return r;
+}
+function wallPass(p, r) {
+  const b = M.ball;
+  releaseBall(p); b.lockT = 0.25;
+  const dx = r.mx - b.x, dy = r.my - b.y, d = Math.hypot(dx, dy) || 1;
+  b.vx = dx / d * r.speed; b.vy = dy / d * r.speed; b.vz = 20; b.lob = false;
+  b.bank = { e: MECH.wall.bankBounce, by: p, self: true, tx: r.tx, ty: r.ty, hit: false };
+  b.passTarget = p; b.passT = 2.2; b.passFrom = p; b.spin = 0; b.shot = null;
+  p.kickAnim = 0.2;
+  SFX.pass();
 }
 
 // ---------------------------------------------------------------------------
@@ -927,7 +1018,7 @@ function updateBall(dt, frozenPlay) {
       const k = Math.min(1, dt * 28);
       b.x += (tx - b.x) * k; b.y += (ty - b.y) * k; b.z = 0;
     }
-    b.vx = o.vx; b.vy = o.vy; b.vz = 0;
+    b.vx = o.vx; b.vy = o.vy; b.vz = 0; b.bank = null;
     b.rot += Math.hypot(o.vx, o.vy) * dt * 0.06;
     b.trail.length = 0;
     clampBallToField(b, true);
@@ -1001,15 +1092,26 @@ function clampBallToField(b, owned) {
     if (b.x < R && !(inMouthY && underBar)) { b.x = R; if (b.vx < 0) { b.vx = -b.vx * 0.72; wallBallFx(b); } }
     if (b.x > FW - R && !(inMouthY && underBar)) { b.x = FW - R; if (b.vx > 0) { b.vx = -b.vx * 0.72; wallBallFx(b); } }
   }
-  if (b.y < R) { b.y = R; if (b.vy < 0) { b.vy = -b.vy * 0.72; wallBallFx(b); } }
-  if (b.y > FH - R) { b.y = FH - R; if (b.vy > 0) { b.vy = -b.vy * 0.72; wallBallFx(b); } }
+  if (b.y < R) { b.y = R; if (b.vy < 0) { b.vy = -b.vy * sideBounce(b); wallBallFx(b); } }
+  if (b.y > FH - R) { b.y = FH - R; if (b.vy > 0) { b.vy = -b.vy * sideBounce(b); wallBallFx(b); } }
+}
+// how much of its speed into a side wall the ball keeps: a deliberate wall pass comes back livelier
+function sideBounce(b) {
+  const W = MECH.wall;
+  if (!b.bank || b.bank.hit || !W.enabled) return W.bounce;
+  b.bank.hit = true;
+  const by = b.bank.by;
+  burst(b.x, b.y, 18, 10, ['#a5ffd6', '#ffffff', M.stadium.wall], 260, 'spark', 4, 0.35, 0);
+  floatText(b.x, b.y, 70, b.bank.self ? 'OFF THE WALL!' : 'BANK PASS!', '#a5ffd6', 24);
+  if (by && b.bank.self && Math.random() < 0.35) say(COMMENTARY.wall, { p: by.name });
+  return b.bank.e;
 }
 function wallBallFx(b) {
   const sp = Math.hypot(b.vx, b.vy);
   if (sp < 250) return;
   SFX.bounce(Math.min(1, sp / 900));
   if (M.stadium.wallFx === 'zap' && sp > 600) { burst(b.x, b.y, b.z + 10, 8, [M.stadium.wall, '#fff'], 250, 'spark', 3, 0.3, 0); SFX.tone(1200, 0.05, 'square', 0.05, 300); }
-  if (M.stadium.wallFx === 'hay') { b.vx *= 1.15; b.vy *= 1.15; }
+  if (M.stadium.wallFx === 'hay' && !b.bank) { b.vx *= 1.15; b.vy *= 1.15; } // thorn bushes spring it back (a planned bank keeps its aim)
 }
 
 function checkGoal() {
@@ -1320,6 +1422,11 @@ function aiCmd(p, dt) {
     }
     if (p.ai.t <= 0) {
       p.ai.t = rand(0.22, 0.45) * (D.think || 1);
+      if (MECH.wall.enabled && th.d < 160 && (th.o.x - p.x) * T.dir > -10 && (p.y < 260 || p.y > FH - 260) && Math.random() < MECH.wall.aiChance * D.acc) {
+        // 9. pressed near a side wall: knock it off the wall and run round the defender
+        const tw = p.y < FH / 2 ? -1 : 1, w = wallPassPlan(p, T.dir * 0.55, tw * 0.85);
+        if (w) { cmd.pass = true; cmd.mx = T.dir * 0.55; cmd.my = tw * 0.85; return cmd; }
+      }
       if (th.d < 115 && Math.random() < (D.pass ?? 0.5)) { const m = bestPassTarget(p); if (m) { cmd.pass = true; cmd.passTo = m; return cmd; } }
       if (th.d < 85 && p.jukeCD <= 0 && Math.random() < 0.35 * D.acc) { cmd.tackle = true; const a = p.face + rand(-1, 1); cmd.mx = Math.cos(a); cmd.my = Math.sin(a); return cmd; }
       if (Math.random() < 0.08) { const m = bestPassTarget(p); if (m && (m.x - p.x) * T.dir > 150) { cmd.pass = true; cmd.passTo = m; return cmd; } }
@@ -1346,6 +1453,7 @@ function aiCmd(p, dt) {
     seek(cmd, p, f.x, f.y, 80);
     return cmd;
   }
+  if (b.passTarget === p && b.bank && b.bank.self) { seek(cmd, p, b.bank.tx, b.bank.ty, 20); return cmd; } // 9. run onto my own wall pass
   if (b.passTarget === p) {
     const pr = ballPredict(0.15);
     seek(cmd, p, pr.x, pr.y, 20);

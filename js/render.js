@@ -179,6 +179,17 @@ function renderMatch(screen) {
       groundEllipse(c, p.x, p.y, R * (0.55 + 0.45 * ((M.time * 1.6) % 1)), null, `rgba(255,255,255,${0.3 * fade})`, 2 * CZ);
     }
   }
+  // 9. wall pass guide: a human with the ball pointing at a nearby side wall sees where PASS would send it
+  if (b.owner && b.owner.human && MECH.wall.enabled && !b.owner.charging) {
+    const p = b.owner, dev = Input.devices[p.human], w = dev && wallPassPlan(p, dev.mx, dev.my);
+    if (w) {
+      c.save(); c.setLineDash([8 * CZ, 7 * CZ]); c.lineDashOffset = -M.time * 90 * CZ;
+      c.strokeStyle = 'rgba(165,255,214,0.75)'; c.lineWidth = 3 * CZ;
+      c.beginPath(); c.moveTo(PX(b.x, b.y), PY(b.y, 2)); c.lineTo(PX(w.hx, w.hy), PY(w.hy, 2)); c.lineTo(PX(w.tx, w.ty), PY(w.ty, 2)); c.stroke();
+      c.restore();
+      groundEllipse(c, w.tx, w.ty, 26 * (1 + 0.1 * Math.sin(M.time * 9)), 'rgba(165,255,214,0.16)', 'rgba(165,255,214,0.85)', 2 * CZ);
+    }
+  }
   for (const bx of M.boxes) groundEllipse(c, bx.x, bx.y, 20 * clamp(1 - bx.z / 900, 0.3, 1), 'rgba(0,0,0,0.3)');
   {
     const sz = BALL_R * (b.super ? (SUPER_SIZE[b.super.type] || 1) : 1);

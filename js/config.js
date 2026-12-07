@@ -6,7 +6,7 @@
 //    index.html?mech=dodge            -> ONLY the dodge mechanic is on
 //    index.html?mech=dodge,hyper      -> only dodge + hyper strike
 //    index.html?mech=-hyper,-gear     -> everything EXCEPT hyper strike and gear
-//  Names: dodge, charge, immobilize, offBall, hyper, gear, chaos, keeperPass
+//  Names: dodge, charge, immobilize, offBall, hyper, gear, chaos, keeperPass, wall
 //
 //  Distances are in game units. The pitch is 2070 x 1150 units (FW x FH in game.js); 45 units ~ 1 metre.
 // ============================================================================
@@ -110,6 +110,19 @@ const MECH = {
     openRadius: 110,   // a receiver counts as open if no rival is this close
     minHold: 0.5,      // keeper holds at least this long
     maxHold: 2.2,      // ...and passes to the best option after this long even if nobody is open
+  },
+
+  // 9. WALL PLAY: use the side walls to bounce the ball around opponents
+  wall: {
+    enabled: true,
+    bounce: 0.72,      // share of its speed into the wall a loose ball keeps when it bounces off (ordinary bounces)
+    bankBounce: 0.9,   // ...the same for a deliberate wall pass or bank pass, so it comes back lively
+    selfRange: 330,    // stick pointed at a side wall this close + PASS = a wall pass to yourself
+    selfAhead: 260,    // the ball comes back this far ahead of you (plus a bit more the further you are from the wall)
+    selfMinSpeed: 700, // wall pass kick speed range (units per second)
+    selfMaxSpeed: 1150,
+    bankMaxDetour: 1.7, // a blocked pass to a teammate goes off the wall if that path is at most this many times longer
+    aiChance: 0.35,    // CPU: chance to try a wall pass when pressed near a side wall (scaled by its difficulty accuracy)
   },
 };
 

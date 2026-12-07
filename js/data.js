@@ -201,6 +201,7 @@ const COMMENTARY = {
   sand: ['{v} is buried in the sand dune!', 'The Sahara swallowed {v}! Somebody bring a shovel!', '{v} will be finding sand in their socks for a week.'],
   juke: ['{p} with the silky skills!', 'Ankles BROKEN! {p} is too slippery!', '{p} spins away! Like a fish in the Nile!'],
   perfect: ['PERFECT PASS! Telepathic stuff!', 'One-touch magic! Somebody frame that!'],
+  wall: ['{p} plays a one-two with the WALL! The wall has an assist!', 'Off the boards and round him! Like a danfo using the pavement!', '{p} uses the wall like a teammate. Cheeky!'],
   item: {
     banana: ['{t} drop a plantain peel! A timeless classic.', 'Plantain peel on the pitch! Slip-related wahala incoming.'],
     chicken: ['A MARKET CHICKEN IS LOOSE!', '{p} launches a chicken! Where did they even get that?!'],

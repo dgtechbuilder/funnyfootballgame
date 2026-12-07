@@ -688,6 +688,7 @@ const App = {
       '🌟  SUPER STRIKE: with your CAPTAIN near goal, fully charge. Release when the shrinking ring hits the green circle!',
       '🦵  TACKLE the ball carrier to steal it. Flatten someone WITHOUT the ball = CHEAP SHOT, and their team gets a power-up.',
       '🌀  JUKE: press TACKLE while you have the ball to spin past defenders.',
+      '🧱  WALL PASS: point at a nearby side wall and press PASS. It bounces off and comes back ahead of you.',
       '🔥  POWERS: every captain has a silly signature power, every teammate a squad power. Press POWER (Q / LB / L1) when the meter is full.',
       '💨  DODGE (E / RB / R1) just as a tackle arrives for a speed boost. Hold SHOOT or TACKLE and release in the green zone for a perfect one.',
       '🔮  Grab the HYPER ORB, clear the box of defenders, then hold POWER and hit the prompts for a 2-point HYPER STRIKE.',
@@ -1167,6 +1168,7 @@ const App = {
       ['🔄', 'PASS / SWITCH', `${L('pass')} passes to the best teammate. Without the ball it switches to the nearest player.`],
       ['🦵', 'TACKLE', `${L('tackle')} slides in.${MECH.charge.enabled ? ' Hold and release in the green zone for a POWER TACKLE.' : ''} Hit the ball carrier, not someone without the ball!`],
       ['🌀', 'JUKE', `${L('tackle')} while you have the ball spins past defenders.`],
+      ...(MECH.wall.enabled ? [['🧱', 'WALL PASS', `Near a side wall, point at it and press ${L('pass')}: the ball bounces off and comes back ahead of you, round the defender. A dotted line shows the path. Blocked passes bank off the wall too.`]] : []),
       ...(MECH.dodge.enabled ? [['💨', 'DODGE', (id === 'touch' ? 'Tap DODGE while steering, or swipe across DODGE, to dodge any way.'
         : id.startsWith('pad') ? `Flick the RIGHT STICK any way to dodge that way (or ${L('dodge')} + left stick).`
         : `${L('dodge')} + a direction (either order) dodges that way.`) + ' Time it just as a tackle arrives for a PERFECT DODGE speed boost.']] : []),
