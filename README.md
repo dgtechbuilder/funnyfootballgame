@@ -26,6 +26,17 @@ Monate Cup is a chaotic, arcade-style football game for 1–6 players that runs 
 
 Everything can be done with the mouse, keyboard, controller or touch.
 
+### Cup mode
+
+**🏆 CUP MODE** on the title screen is a knockout cup against the CPU: eight teams, a quarter-final, a semi-final and a final.
+
+1. **Who's Playing?** works as usual, except that everyone who joins plays on *your* team.
+2. Pick **your captain**. The draw picks seven other captains and a stadium for every tie.
+3. On the bracket, set the **heat** (the CPU level for the quarter-final: 1 Plain Pap, 2 Gentle or 3 Pepper) and the match length, then press **PLAY**. The CPU gets one level hotter every round, so a Gentle start means Pepper in the semi-final and Scotch Bonnet in the final.
+4. Draws go to golden goal. Lose once and you're out; the rest of the cup is played out so you see who lifts the trophy.
+
+The other ties are played off camera with a quick simulated score. The cup in progress is saved on the device, so you can close the game and carry on later (even offline). Cups won are counted on the **CUP MODE** button. Quitting a match from the pause menu goes back to the bracket without counting it.
+
 ### Play locally
 
 Open `index.html` in a modern browser. Double-clicking the file works, and so does serving the folder (for example `python3 -m http.server`).
@@ -53,7 +64,7 @@ Monate Cup is meant to work for players with a weak or patchy connection and a m
 
 ### Loading and offline play
 
-- **One trip for the code:** the build joins the 13 game scripts into one minified file (448 KB of source becomes about 108 KB gzipped). The first visit is about 175 KB in 7 requests, all from the game's own site, with no third-party domains to look up.
+- **One trip for the code:** the build joins the 14 game scripts into one minified file (448 KB of source becomes about 108 KB gzipped). The first visit is about 175 KB in 7 requests, all from the game's own site, with no third-party domains to look up.
 - **Fonts are self-hosted:** no Google Fonts round trips. If they are slow, the game starts with a system font and swaps them in when they arrive.
 - **A loading screen straight away:** it is plain HTML in the page, so it shows before the game script arrives. After 4 seconds it explains the wait, and if the download fails it says so and offers **Try again**.
 - **Plays offline after the first visit:** a service worker (`sw.js`) stores everything the game needs on the device. Later launches start from the device without touching the network, including in airplane mode. The game can also be installed to the home screen (it has a web app manifest).
@@ -397,3 +408,4 @@ Names: `dodge`, `charge`, `immobilize`, `offBall`, `hyper`, `gear`, `chaos`, `ke
 | `js/render.js` | Perspective camera, stadiums, crowd, pitch, entities, effects, meters and HUD |
 | `js/main.js` | Clickable menus, controller setup and remap wizard, pause (controls remapping and How to Play), results, and the main loop |
 | `js/characters.js` | The Characters gallery and the suggest-a-character form |
+| `js/cup.js` | Cup mode: the draw, the bracket screen, rising CPU heat per round, simulated CPU ties, and the saved cup and trophy count |
