@@ -259,14 +259,15 @@ Object.assign(App, {
       const stad = STADIUMS.find(s => s.id === p.stadium) || STADIUMS[0];
       const ph = (K ? 112 : 190) * u;
       this.panel(c, rx, y, rw, ph);
-      text(c, 'NEXT UP: ' + CUP_ROUNDS[cup.round], cx, y + (K ? 14 : 22) * u, Math.min((K ? 15 : 20) * u, rw / 14), '#ffe066', 'center', '#000', 3 * u);
-      const py = y + (K ? 78 : 124) * u, off = rw * 0.28, s = (K ? 1.15 : 1.9) * u;
+      const py = y + (K ? 84 : 134) * u, off = rw * 0.28, s = (K ? 0.95 : 1.55) * u;
       for (const [cap, sd] of [[me, -1], [opp, 1]]) {
         ellipse(c, cx + sd * off, py, 34 * s, 9 * s, 'rgba(0,0,0,0.35)');
         drawCharacter(c, portraitDesc(cap, 'captain', null, this.t, { face: sd < 0 ? 0.3 : Math.PI - 0.3, expr: sd < 0 ? 'happy' : 'grit' }), cx + sd * off, py, s);
         text(c, cap.short.toUpperCase(), cx + sd * off, py + (K ? 12 : 18) * u, Math.min((K ? 12 : 15) * u, rw / 16), '#fff', 'center', '#000', 3);
       }
       text(c, 'VS', cx, py - (K ? 24 : 40) * u, (K ? 18 : 26) * u, '#ff7a00', 'center', '#000', 4 * u);
+      // the title goes on last so a tall captain's head never covers it
+      text(c, 'NEXT UP: ' + CUP_ROUNDS[cup.round], cx, y + (K ? 14 : 22) * u, Math.min((K ? 15 : 20) * u, rw / 14), '#ffe066', 'center', '#000', 3 * u);
       text(c, `${stad.name}  ·  CPU ${DIFF_NAMES[Cup.diffKey(cup)]}`, cx, y + ph - (K ? 10 : 16) * u, Math.min((K ? 11 : 13) * u, (rw - 16 * u) / 30), 'rgba(255,255,255,0.85)', 'center', null, 0, FONT_UI);
       y += ph + (K ? 8 : 14) * u;
     }
