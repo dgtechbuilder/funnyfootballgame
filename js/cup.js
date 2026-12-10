@@ -137,13 +137,12 @@ Object.assign(App, {
     newMatch(Object.assign({}, this.cfg, {
       capL: cup.you, capR: p.a === cup.you ? p.b : p.a, stadium: p.stadium, minutes: cup.minutes,
       difficulty: Cup.diffKey(cup), golden: true, gearL: 'none', gearR: 'none',
-      humansL: this.cupHumans(), humansR: [], cup: { round: cup.round },
+      humansL: this.cupHumans(), humansR: [],
+      cup: { round: cup.round, label: CUP_ROUNDS[cup.round] + '!', sub: `${capById(cup.you).short} vs ${capById(p.a === cup.you ? p.b : p.a).short}`.toUpperCase() },
     }));
     M.cupRecorded = false;
     this.screen = 'match'; this.paused = false;
     SFX.musicMode = 'match'; SFX.sfx && (SFX.sfx.gain.value = 0.9);
-    const r = CUP_ROUNDS[cup.round];
-    M.bigText = { str: r + '!', sub: `${capById(cup.you).short} vs ${capById(p.a === cup.you ? p.b : p.a).short}`, t: 0, life: 2.2, color: '#ffe066' };
   },
   finishCupMatch() {
     if (!M || !M.cfg.cup || M.cupRecorded || !this.cup) return;

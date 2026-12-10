@@ -892,6 +892,10 @@ function drawHUD(c) {
     const lt = t < 1.05 ? t : t - 1.05;
     const sc = easeOutBack(Math.min(1, lt / 0.3));
     text(c, str, VW / 2, VH * 0.42, 90 * u * sc, t < 1.05 ? '#ffe066' : '#7CFC00', 'center', '#000', 12 * u);
+    if (M.cfg.cup && M.cfg.cup.label) { // cup mode: which round this is, above READY? (js/cup.js)
+      text(c, M.cfg.cup.label, VW / 2, VH * 0.42 - 82 * u, Math.min(44 * u, VW / (M.cfg.cup.label.length * 0.6)), '#ffe066', 'center', '#000', 7 * u);
+      if (M.cfg.cup.sub) text(c, M.cfg.cup.sub, VW / 2, VH * 0.42 - 46 * u, Math.min(22 * u, VW / (M.cfg.cup.sub.length * 0.55)), '#fff', 'center', '#000', 4 * u);
+    }
     if (M.golden) text(c, 'GOLDEN GOAL — NEXT GOAL WINS', VW / 2, VH * 0.42 + 70 * u, 26 * u, '#ffd84a', 'center', '#000', 5 * u);
   }
   if (!M.demo && !Touch.active) text(c, 'ESC / P / START: PAUSE', 12 * u, VH - 10 * u, 12 * u, 'rgba(255,255,255,0.45)', 'left', null);
