@@ -6,6 +6,7 @@
     "build": "node tools/build.mjs"
   },
   "devDependencies": {
+    "@sentry/browser": "^11.26.0",
     "esbuild": "0.24.2"
   }
 }

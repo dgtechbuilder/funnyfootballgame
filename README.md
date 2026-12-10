@@ -36,6 +36,15 @@ The game is a static site. Every push to `main` builds it (`npm ci && npm run bu
 
 Players get new versions on their own: the game downloads an update in the background and uses it the next time it is opened (a toast says when one is ready). A running match is never interrupted.
 
+### Crash reports (Sentry)
+
+The published game can send its errors to Sentry, so a crash on a player's device reaches the team with the game version and the device's connection. It stays off until the repository has these settings (*Settings → Secrets and variables → Actions*):
+
+- variable `SENTRY_DSN`: the Sentry project's DSN (*Project settings → Client Keys*);
+- variables `SENTRY_ORG` and `SENTRY_PROJECT`, and secret `SENTRY_AUTH_TOKEN` (an organization token): the deploy then sends source maps to Sentry and deletes them, so reports show the real code and players never download the maps.
+
+With `SENTRY_DSN` set, the build adds a tiny `js/monitor.js` before the game script; the Sentry SDK (`tools/sentry-sdk.mjs`) is a separate file that downloads after the game has loaded, so the first visit stays fast. Reports carry no name, cookies, query string or console messages; in the Sentry project's *Security & Privacy* settings, turn on **Data Scrubber** and **Prevent Storing of IP Addresses**. Reports made offline wait on the device (up to 30) and go when the signal returns; at most 25 go per visit. Errors the game catches and logs (a frame that fails) are reported too. Playing from the source folder, pull-request builds and `?nosentry` send nothing.
+
 ---
 
 ## Slow connections and slow devices
