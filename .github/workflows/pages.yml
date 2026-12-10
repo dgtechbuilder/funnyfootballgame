@@ -28,6 +28,21 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
+        env:
+          # crash reports (js/monitor.js, README › Crash reports): off until SENTRY_DSN is set in the repository
+          # settings, and never in pull-request builds
+          SENTRY_DSN: ${{ github.event_name != 'pull_request' && vars.SENTRY_DSN || '' }}
+          SENTRY_AUTH_TOKEN: ${{ github.event_name != 'pull_request' && secrets.SENTRY_AUTH_TOKEN || '' }}
+      - name: Send source maps to Sentry, then delete them
+        if: github.event_name != 'pull_request' && hashFiles('dist/js/*.map') != ''
+        env:
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+          SENTRY_ORG: ${{ vars.SENTRY_ORG }}
+          SENTRY_PROJECT: ${{ vars.SENTRY_PROJECT }}
+        run: |
+          npx --yes @sentry/cli@2.58.6 sourcemaps inject dist/js
+          npx --yes @sentry/cli@2.58.6 sourcemaps upload dist/js
+          rm dist/js/*.map
       - name: Check the bundle parses
         run: node -e "new Function(require('fs').readFileSync(require('fs').readdirSync('dist/js').map(f => 'dist/js/' + f)[0], 'utf8'))"
       - uses: actions/configure-pages@v5
