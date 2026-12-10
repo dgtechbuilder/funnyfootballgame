@@ -3,7 +3,7 @@
 //
 //    npm ci && npm run build        -> dist/
 //
-//  * the 13 game scripts become ONE minified file, named after its content
+//  * the game scripts become ONE minified file, named after its content
 //    (js/app.<hash>.js): one request instead of 13, roughly a quarter of the bytes
 //  * the page loads it with `defer`, so the loading screen paints first
 //  * sw.js gets the version + the list of files to store for offline play

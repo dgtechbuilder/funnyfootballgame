@@ -455,9 +455,11 @@ const App = {
     this.resultsT += dt;
     const R = this.resultMatch;
     if (R) { R.time += dt; for (const p of R.all) p.anim += dt; }
+    const items = this.resultItems(), n = items.length;
+    this.resSel = Math.min(this.resSel, n - 1);
     const ny = Input.navY() || Input.navX();
-    if (ny) { this.resSel = (this.resSel + ny + 3) % 3; SFX.ui(); }
-    if (this.resultsT > 0.8 && Input.confirm()) this.resultItems()[this.resSel][1]();
+    if (ny) { this.resSel = (this.resSel + ny + n) % n; SFX.ui(); }
+    if (this.resultsT > 0.8 && Input.confirm()) items[this.resSel][1]();
   },
 
   // ======================================================================
@@ -614,9 +616,10 @@ const App = {
     for (let i = 0; i < 40; i++) { c.fillStyle = ks[i % 4]; c.fillRect(W / 2 - 300 * u + i * 15 * u, H * 0.24 + 108 * u, 15 * u, 7 * u); }
     text(c, GAME_MEANING, W / 2, H * 0.24 + 132 * u, 15 * u, '#ffe066', 'center', '#000', 3, FONT_UI);
     const items = this.titleItems();
-    const bw = Math.min(W - 40, 380 * u), bh = 52 * u;
+    const many = items.length > 4; // five menu entries: a little tighter so they clear the tips panel
+    const bw = Math.min(W - 40, 380 * u), bh = (many ? 46 : 52) * u;
     items.forEach(([label, fn], i) => {
-      const y = H * 0.47 + i * (bh + 10 * u);
+      const y = H * (many ? 0.45 : 0.47) + i * (bh + (many ? 8 : 10) * u);
       this.button(c, W / 2 - bw / 2, y, bw, bh, label, fn, { sel: this.sel === i, size: (i === 0 ? 30 : 22) * u, color: i === 0 ? 'rgba(30,140,60,0.92)' : undefined, hover: () => { this.sel = i; } });
     });
     const tips = this.titleTips();
@@ -646,7 +649,7 @@ const App = {
     const bw = Math.min(W - 40 * u, 460 * u), x0 = W / 2 - bw / 2, y0 = ly + 104 * u;
     const [l0, f0] = items[0];
     this.button(c, x0, y0, bw, 60 * u, l0, f0, { sel: this.sel === 0, size: 30 * u, color: 'rgba(30,140,60,0.92)', hover: () => { this.sel = 0; } });
-    const sw = (bw - 2 * 10 * u) / 3;
+    const ns = items.length - 1, sw = (bw - (ns - 1) * 10 * u) / ns;
     items.slice(1).forEach(([label, fn], k) => {
       const i = k + 1;
       this.button(c, x0 + k * (sw + 10 * u), y0 + 70 * u, sw, 48 * u, label, fn, { sel: this.sel === i, hover: () => { this.sel = i; } });
@@ -1284,8 +1287,9 @@ const App = {
         text(c, `${p.name} (${f(p)})`, ax + aw - 14 * u, yy, Math.min(14 * u, rs * 0.5), '#fff', 'right', null, 0, FONT_UI);
       });
     }
-    this.resultItems().forEach(([s, fn], i) => {
-      const bw = Math.min((K ? 230 : 220) * u, (W - 60) / 3), x = W / 2 + (i - 1) * (bw + 16 * u) - bw / 2;
+    const rItems = this.resultItems(), rn = rItems.length;
+    rItems.forEach(([s, fn], i) => {
+      const bw = Math.min((K ? 230 : 220) * u, (W - 60) / 3), x = W / 2 + (i - (rn - 1) / 2) * (bw + 16 * u) - bw / 2;
       this.button(c, x, by, bw, (K ? 50 : 48) * u, s, () => { if (this.resultsT > 0.5) fn(); }, { sel: i === this.resSel, size: 19 * u, selColor: 'rgba(46,150,70,0.95)', hover: () => { this.resSel = i; } });
     });
   },
