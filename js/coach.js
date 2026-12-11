@@ -125,7 +125,9 @@ const Coach = {
       const tip = s.tip(c.dev);
       // sits just above the commentary ticker, clear of the scoreboard's item cards; on touch, left of the buttons like the ticker
       const freeW = Touch.active ? VW - Touch.layout(VW, VH).w - 24 : W - 24 * u;
-      const w = Math.min(freeW, 620 * u), h = 66 * u, x = Touch.active ? 12 : W / 2 - w / 2, y = VH - h - 60 * u;
+      const w = Math.min(freeW, 620 * u), h = 66 * u, x = Touch.active ? 12 : W / 2 - w / 2, cx = x + w / 2;
+      let y = VH - h - 60 * u;
+      if (Touch.active && !Touch.usedStick) y = Math.min(y, VH - Touch.layout(VW, VH).stickR * 2 - 24 - h - 10); // stay above the DRAG TO MOVE hint
       const bob = c.pop > 0 ? Math.sin(c.pop * 20) * 3 * u : 0;
       ctx.save();
       ctx.globalAlpha = Math.min(1, c.t * 3);
@@ -133,11 +135,11 @@ const Coach = {
       ctx.strokeStyle = '#ffe066'; ctx.lineWidth = 2; rrect(ctx, x, y + bob, w, h, 14 * u); ctx.stroke();
       text(ctx, `🎓 COACH · ${n} OF ${COACH_STEPS.length}`, x + 14 * u, y + bob + 17 * u, 12 * u, '#ffe066', 'left', '#000', 2);
       if (practising) text(ctx, 'The clock waits while you learn', x + w - 14 * u, y + bob + 17 * u, Math.min(11 * u, w / 50), 'rgba(255,255,255,0.75)', 'right', null, 0, FONT_UI);
-      text(ctx, tip, W / 2, y + bob + 40 * u, Math.min(19 * u, (w - 24 * u) / (tip.length * 0.52)), '#fff', 'center', '#000', 3 * u);
+      text(ctx, tip, cx, y + bob + 40 * u, Math.min(19 * u, (w - 24 * u) / (tip.length * 0.52)), '#fff', 'center', '#000', 3 * u);
       // progress dots
       COACH_STEPS.forEach((st, i) => {
         ctx.fillStyle = c.got[st.id] ? '#7CFC00' : st === s ? '#ffe066' : 'rgba(255,255,255,0.3)';
-        ctx.beginPath(); ctx.arc(W / 2 + (i - 2) * 14 * u, y + bob + h - 10 * u, 3.5 * u, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(cx + (i - 2) * 14 * u, y + bob + h - 10 * u, 3.5 * u, 0, Math.PI * 2); ctx.fill();
       });
       ctx.restore();
     },
