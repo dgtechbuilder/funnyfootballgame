@@ -254,7 +254,7 @@ const App = {
       { label: 'Golden Goal On Draw', vals: [true, false], key: 'golden', fmt: v => v ? 'ON' : 'OFF' },
       { label: 'Commentator Voice', vals: [false, true], key: 'voice', opt: true, fmt: v => v ? 'ON (TTS)' : 'OFF', hint: v => v && VOX.ttsName() ? VOX.ttsName() : '' },
       { label: 'Player Voices', vals: ['synth', 'accent', 'off'], key: 'pvoice', opt: true, fmt: v => ({ synth: 'ON', accent: 'ACCENT (TTS)', off: 'OFF' })[v], hint: v => v === 'accent' ? (VOX.ttsName() || 'no African TTS voice here: synth') : '' },
-      { label: 'Controller Rumble', vals: [true, false], key: 'rumble', opt: true, fmt: v => v ? 'ON' : 'OFF' },
+      { label: 'Rumble / Phone Buzz', vals: [true, false], key: 'rumble', opt: true, fmt: v => v ? 'ON' : 'OFF' },
       ...(MECH.gear.enabled ? [
         { label: 'Left Team Gear', vals: GEAR_KEYS, key: 'gearL', fmt: v => GEAR[v].name.toUpperCase(), hint: v => gearLabel(v) },
         { label: 'Right Team Gear', vals: GEAR_KEYS, key: 'gearR', fmt: v => GEAR[v].name.toUpperCase(), hint: v => gearLabel(v) },
