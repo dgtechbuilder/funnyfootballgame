@@ -240,11 +240,6 @@ function renderMatch(screen) {
   // overhead labels (bubbles, player tags) on top of everything
   for (const p of M.all) if (!p.hidden) drawPlayerOverlay(c, p);
   c = Scene.end(screen); // from here on (fades, HUD) draw straight onto the full-resolution screen
-  if (Perf.q.glow) { // a soft broadcast-camera vignette: pulls the eye to the middle and adds depth
-    const vg = c.createRadialGradient(VW / 2, VH * 0.55, Math.min(VW, VH) * 0.45, VW / 2, VH * 0.55, Math.hypot(VW, VH) * 0.62);
-    vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,10,0.28)');
-    c.fillStyle = vg; c.fillRect(0, 0, VW, VH);
-  }
 
   if (M.blackout > 0) {
     const a = Math.min(1, M.blackout * 2, (4.5 - M.blackout) * 4) * 0.86;
@@ -427,37 +422,16 @@ function drawPitch(c) {
   drawPitchLight(c, S);
 }
 
-// Light and depth over the pitch: the far side sits a little in the haze and in the shadow of the main
-// stand, the near side catches the light, and (on better devices) floodlights leave soft pools on the grass.
-// A handful of big translucent fills, no per-blade work.
+// Depth over the pitch: the far side sits in light haze and in the shadow of the main stand.
+// One translucent fill over the far third only. (A version that also lit the whole pitch, added floodlight
+// pools and a full-screen vignette cost more than the players themselves at 2x resolution, which made AUTO
+// graphics drop the resolution and blurred the whole game.)
 function drawPitchLight(c, S) {
-  const xa = -GOAL_D - 40, xb = FW + GOAL_D + 40;
-  const pitch = [P3(xa, 0), P3(xb, 0), P3(xb, FH), P3(xa, FH)];
-  const yTop = PY(0), yBot = PY(FH);
-  const g = c.createLinearGradient(0, yTop, 0, yBot);
-  const haze = S.night ? '8,10,30' : S.id === 'kili' ? '90,130,170' : '20,40,60';
-  g.addColorStop(0, `rgba(${haze},${S.night ? 0.32 : 0.2})`); g.addColorStop(0.45, `rgba(${haze},0)`);
-  g.addColorStop(1, S.night ? 'rgba(255,250,220,0.03)' : 'rgba(255,248,215,0.08)');
-  quad(c, pitch, g);
-  // the main stand's shadow falls across the far touchline
-  const sd = 150, sg = c.createLinearGradient(0, yTop, 0, PY(sd));
-  sg.addColorStop(0, `rgba(0,0,0,${S.night ? 0.2 : 0.3})`); sg.addColorStop(0.75, 'rgba(0,0,0,0.06)'); sg.addColorStop(1, 'rgba(0,0,0,0)');
-  quad(c, [P3(xa, 0), P3(xb, 0), P3(xb, sd), P3(xa, sd)], sg);
-  if (!Perf.q.glow) return;
-  // floodlight pools: soft round sheens, warmer and stronger at night
-  c.save();
-  c.globalCompositeOperation = 'lighter';
-  const pools = S.night ? [[FW * 0.18, FH * 0.35, 0.09], [FW * 0.82, FH * 0.35, 0.09], [FW * 0.5, FH * 0.6, 0.07]] : [[FW * 0.55, FH * 0.55, 0.05]];
-  for (const [x, y, a] of pools) {
-    const px = PX(x, y), py = PY(y), r = (S.night ? 560 : 900) * KZ(y), k = GT(y);
-    if (px + r < 0 || px - r > VW) continue;
-    c.save(); c.translate(px, py); c.scale(1, k);
-    const rg = c.createRadialGradient(0, 0, 0, 0, 0, r);
-    rg.addColorStop(0, S.night ? `rgba(255,240,200,${a})` : `rgba(255,255,230,${a})`); rg.addColorStop(1, 'rgba(255,240,200,0)');
-    c.fillStyle = rg; c.fillRect(-r, -r, r * 2, r * 2);
-    c.restore();
-  }
-  c.restore();
+  const xa = -GOAL_D - 40, xb = FW + GOAL_D + 40, depth = FH * 0.34;
+  const g = c.createLinearGradient(0, PY(0), 0, PY(depth));
+  const haze = S.night ? '8,10,30' : S.id === 'kili' ? '60,100,150' : '10,25,30';
+  g.addColorStop(0, `rgba(${haze},${S.night ? 0.3 : 0.3})`); g.addColorStop(0.5, `rgba(${haze},0.08)`); g.addColorStop(1, `rgba(${haze},0)`);
+  quad(c, [P3(xa, 0), P3(xb, 0), P3(xb, depth), P3(xa, depth)], g);
 }
 
 function drawWallsBack(c) {

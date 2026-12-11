@@ -10,15 +10,21 @@
 //  is remembered, so the next launch starts there instead of stuttering.
 //
 //  Force a level from the URL:  index.html?gfx=low   (high | low | auto)
+//  (old learned levels under 'monate-gfx-level' are ignored)
 // ============================================================================
 
+// Resolution is the last thing to go: blur is the most visible loss, so every level first drops the
+// cosmetic extras (crowd density, grass detail, particles, glow) and keeps the screen's full sharpness.
 const PERF_LEVELS = [
   //  name        max pixel ratio  crowd step  grass   particles  glow
   { name: 'HIGH',   ratio: 2,    crowd: 1, grass: 2, parts: 900, glow: true },
-  { name: 'MEDIUM', ratio: 1,    crowd: 1, grass: 2, parts: 900, glow: true },
-  { name: 'LOW',    ratio: 0.8,  crowd: 2, grass: 1, parts: 300, glow: false },
-  { name: 'LOWEST', ratio: 0.6,  crowd: 3, grass: 0, parts: 140, glow: false },
+  { name: 'SHARP',  ratio: 2,    crowd: 2, grass: 1, parts: 300, glow: false },
+  { name: 'MEDIUM', ratio: 1.5,  crowd: 2, grass: 1, parts: 300, glow: false },
+  { name: 'LOW',    ratio: 1,    crowd: 3, grass: 0, parts: 140, glow: false },
+  { name: 'LOWEST', ratio: 0.75, crowd: 3, grass: 0, parts: 140, glow: false },
 ];
+const PERF_LOW = 3; // the level the LOW button and ?gfx=low pick
+const PERF_KEY = 'monate-gfx-level2'; // new key: levels learned under the old, blurrier ladder start over
 
 const Perf = {
   mode: 'auto',   // 'auto' | 'high' | 'low'
@@ -39,11 +45,11 @@ const Perf = {
     const url = (location.search.match(/[?&]gfx=(\w+)/) || [])[1];
     this.mode = ['auto', 'high', 'low'].includes(url) ? url : ['auto', 'high', 'low'].includes(mode) ? mode : 'auto';
     let learned = null;
-    try { learned = localStorage.getItem('monate-gfx-level'); } catch (e) { /* storage unavailable */ }
+    try { learned = localStorage.getItem(PERF_KEY); } catch (e) { /* storage unavailable */ }
     // first launch on a very small or low-memory device: start one notch down; AUTO climbs back if it can
     const lowMem = navigator.deviceMemory && navigator.deviceMemory <= 2, fewCores = navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 2;
-    const start = learned !== null && learned !== '' && !isNaN(+learned) ? +learned : (lowMem || fewCores) ? 2 : 0;
-    this.set(this.mode === 'high' ? 0 : this.mode === 'low' ? 2 : clamp(start, 0, PERF_LEVELS.length - 1), true);
+    const start = learned !== null && learned !== '' && !isNaN(+learned) ? +learned : (lowMem || fewCores) ? 1 : 0;
+    this.set(this.mode === 'high' ? 0 : this.mode === 'low' ? PERF_LOW : clamp(start, 0, PERF_LEVELS.length - 1), true);
     this._warm = 1.5; // let the first frames (font swap, caches warming up) settle before judging
   },
   set(level, silent) {
@@ -51,13 +57,13 @@ const Perf = {
     if (level === this.level && this.q === PERF_LEVELS[level] && !silent) return;
     this.level = level; this.q = PERF_LEVELS[level];
     this._n = 0; this._sum = 0; this._t = 0; this._warm = 0.8; this._hist = [];
-    if (this.mode === 'auto') try { localStorage.setItem('monate-gfx-level', String(level)); } catch (e) { /* ignore */ }
+    if (this.mode === 'auto') try { localStorage.setItem(PERF_KEY, String(level)); } catch (e) { /* ignore */ }
     if (this.onChange) this.onChange();
   },
   setMode(mode) {
     this.mode = mode; this._tried = null; this._noDownFrom = -1; this._noUpT = 0; this._goodT = 0;
     this._n = 0; this._sum = 0; this._t = 0; this._warm = 0.8; this._hist = [];
-    this.set(mode === 'high' ? 0 : mode === 'low' ? 2 : this.level);
+    this.set(mode === 'high' ? 0 : mode === 'low' ? PERF_LOW : this.level);
   },
   // two levels that come out the same on this screen (HIGH and MEDIUM on a 1x display) count as one step
   _same(a, b) {
