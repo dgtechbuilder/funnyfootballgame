@@ -122,6 +122,7 @@ Object.assign(App, {
         ty += 17 * u;
       });
       ty += 4 * u;
+      if (CHAR_STYLES[cap.style]) line(`🎨 ${CHAR_STYLES[cap.style].name} STYLE: ${CHAR_STYLES[cap.style].desc}`, 12.5 * u, '#c9a7ff', FONT_UI);
       line(`🌟 SUPER: ${cap.superName}`, 13 * u, '#ff8fd0');
       line(`${cap.signature.icon} ${cap.signature.name}: ${cap.signature.desc}`, 12.5 * u, '#ffb066', FONT_UI);
       line(`${cap.squad.icon} SQUAD ${cap.squad.name}: ${cap.squad.desc}`, 12.5 * u, '#9cf', FONT_UI);

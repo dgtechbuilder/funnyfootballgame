@@ -1,202 +1,231 @@
 // ============================================================================
-//  CREATURES: blocky Roblox-style animals (and pitch NPCs) built from the same
-//  flat-shaded 3D boxes as the players (rbBlock in draw.js), with walk cycles.
+//  CREATURES: the pitch animals, drawn as light 2D anime-style sprites (clean ink outlines, one cel-shade
+//  tone, big sparkly eyes and a blush), with walk cycles. Each is a dozen or so flat fills; no gradients,
+//  no images. Pitch NPCs (vendor, invader) reuse the player avatar.
 //  drawAnimal(c, kind, x, y, s, dir, t, gait, opts)
 //    dir: +1 faces right, -1 faces left; t: animation time; gait: 0..1 walk speed
 //    opts: { spray, sit, charge, slide, kick, tint }
 // ============================================================================
 
 const ANIMAL_LOOKS = {
-  elephant:  { col: '#8e9aa6', dark: '#6b7682' },
-  giraffe:   { col: '#f2c14e', dark: '#a0522d' },
-  zebra:     { col: '#f4f4f4', dark: '#1b1b1b' },
-  camel:     { col: '#c8a165', dark: '#8f6c3a' },
-  goat:      { col: '#f1f1f1', dark: '#9e9e9e' },
-  penguin:   { col: '#1d1d24', dark: '#ffffff' },
-  wildebeest:{ col: '#5b5248', dark: '#2e2924' },
+  elephant:  { col: '#a3b1c2', dark: '#7d8ba0', ink: '#3a4256' },
+  giraffe:   { col: '#ffd36b', dark: '#c0702e', ink: '#6b3a16' },
+  zebra:     { col: '#fbfbff', dark: '#24222e', ink: '#24222e' },
+  camel:     { col: '#e0b878', dark: '#b88a4a', ink: '#5e4220' },
+  goat:      { col: '#fafafa', dark: '#c9c4bd', ink: '#4a4540' },
+  penguin:   { col: '#2b2d42', dark: '#ffffff', ink: '#14141f' },
+  wildebeest:{ col: '#7a6c5e', dark: '#4a3f36', ink: '#241d18' },
+};
+
+// ---- tiny anime toolkit (local units: +x = forward, -y = up, ground at y = 0) ----
+const AN = {
+  ink: '#222', lw: 1.6,
+  // filled shape with an ink outline: path(c) builds the path
+  blob(c, path, col) { c.beginPath(); path(c); c.fillStyle = col; c.fill(); c.strokeStyle = AN.ink; c.lineWidth = AN.lw; c.stroke(); },
+  ell(c, x, y, rx, ry, col, rot = 0) { AN.blob(c, q => q.ellipse(x, y, rx, ry, rot, 0, TAU), col); },
+  // a cel-shade band: the lower part of a shape, clipped to it
+  cel(c, path, col, cut) { c.save(); c.beginPath(); path(c); c.clip(); c.fillStyle = col; c.fillRect(-200, cut, 400, 300); c.restore(); },
+  // a rounded limb from (x0,y0) through a joint to the foot; w = thickness
+  limb(c, pts, w, col, foot) {
+    c.lineCap = 'round'; c.lineJoin = 'round';
+    c.beginPath(); c.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) c.lineTo(pts[i][0], pts[i][1]);
+    c.strokeStyle = AN.ink; c.lineWidth = w + AN.lw * 2; c.stroke();
+    c.strokeStyle = col; c.lineWidth = w; c.stroke();
+    if (foot) { const [fx, fy] = pts[pts.length - 1]; c.beginPath(); c.ellipse(fx + w * 0.1, fy - w * 0.15, w * 0.62, w * 0.38, 0, 0, TAU); c.fillStyle = foot; c.fill(); c.strokeStyle = AN.ink; c.lineWidth = AN.lw * 0.8; c.stroke(); }
+  },
+  // the sparkly anime eye; blinks now and then
+  eye(c, x, y, r, t, iris = '#5a3a24', mood = 0) {
+    r *= 1.25;
+    const blink = (t * 0.7) % 4 < 0.12;
+    if (blink) { c.strokeStyle = AN.ink; c.lineWidth = AN.lw * 1.1; c.beginPath(); c.arc(x, y, r * 0.9, 0.2, Math.PI - 0.2); c.stroke(); return; }
+    c.beginPath(); c.ellipse(x, y, r * 0.86, r * 1.08, 0, 0, TAU); c.fillStyle = '#fff'; c.fill(); c.strokeStyle = AN.ink; c.lineWidth = AN.lw; c.stroke();
+    c.beginPath(); c.ellipse(x + r * 0.18, y + r * 0.12, r * 0.62, r * 0.85, 0, 0, TAU); c.fillStyle = iris; c.fill();
+    c.beginPath(); c.ellipse(x + r * 0.22, y + r * 0.2, r * 0.34, r * 0.5, 0, 0, TAU); c.fillStyle = '#120a14'; c.fill();
+    c.fillStyle = '#fff'; c.beginPath(); c.arc(x - r * 0.08, y - r * 0.32, r * 0.3, 0, TAU); c.fill();
+    c.beginPath(); c.arc(x + r * 0.42, y + r * 0.5, r * 0.13, 0, TAU); c.fill();
+    c.strokeStyle = AN.ink; c.lineWidth = AN.lw * 1.3; c.beginPath();            // lash flick
+    c.moveTo(x - r * 0.7, y - r * 0.85); c.quadraticCurveTo(x + r * 0.2, y - r * 1.35, x + r * 0.95, y - r * 0.9); c.lineTo(x + r * 1.25, y - r * 1.15); c.stroke();
+    if (mood > 0) { c.beginPath(); c.moveTo(x - r * 0.9, y - r * 1.5); c.lineTo(x + r * 0.9, y - r * 1.05); c.stroke(); } // cross brow
+  },
+  blush(c, x, y, r) { c.fillStyle = 'rgba(255,120,150,0.55)'; c.beginPath(); c.ellipse(x, y, r, r * 0.5, 0, 0, TAU); c.fill(); },
 };
 
 function drawAnimal(c, kind, x, y, s, dir, t, gait = 1, opts = {}) {
   const L = ANIMAL_LOOKS[kind] || ANIMAL_LOOKS.goat;
-  const yaw = dir >= 0 ? Math.PI / 2 - 0.5 : -(Math.PI / 2 - 0.5);
-  const sa = Math.sin(yaw), ca = Math.cos(yaw);
-  const near = -Math.sign(sa);           // the lateral side facing the camera
-  const parts = [];
-  // queue a box; depth sorts far-to-near (the same depth rule the players use)
-  const B = (pa, pf, ph, a0, a1, f0, f1, h0, h1, pitch, segs, roll = 0) =>
-    parts.push({ d: -pa * sa + pf * ca + (ph > 60 ? 0.01 : 0), f: () => rbBlock(c, pa, pf, ph, a0, a1, f0, f1, h0, h1, roll, pitch, typeof segs === 'string' ? [[1, segs]] : segs) });
-  // a chain segment that starts at (pf, ph) and leans `ang` radians forward from straight up
-  // (ang = PI hangs straight down). Returns the far end so segments can be chained (necks, trunks, tails).
-  const seg = (pa, pf, ph, len, ang, w, col, wf = w) => {
-    B(pa, pf, ph, -w / 2, w / 2, -wf / 2, wf / 2, 0, len, -ang, col);
-    return [pf + Math.sin(ang) * len, ph + Math.cos(ang) * len];
-  };
-  // jointed leg: upper + lower segment + hoof. `swing` rotates the whole leg, `bend` folds the lower joint.
-  const leg = (pa, pf, ph, up, lo, w, swing, bend, colU, colL, hoof) => {
-    const [kf, kh] = seg(pa, pf, ph, up, Math.PI - swing, w, colU);
-    const [ff, fh] = seg(pa, kf, kh, lo, Math.PI - swing - bend, w * 0.78, colL);
-    if (hoof) B(pa, ff, fh, -w * 0.42, w * 0.42, -w * 0.42, w * 0.5, -1, Math.min(2.5, w * 0.25), 0, hoof);
-  };
-  // four legs, diagonal pairs in step; front knees fold back, hind hocks fold forward while lifting
-  const legs = (lx, lf, hipH, up, lo, w, colU, colL, hoof, amt = 0.5, fold = 0.9) => {
-    const ph = t * 9;
-    for (const [sd, fr, off] of [[1, 1, 0], [-1, -1, 0], [-1, 1, Math.PI], [1, -1, Math.PI]]) {
-      const p = ph + off, sw = Math.sin(p) * amt * gait, lift = Math.max(0, Math.cos(p)) * fold * gait;
-      if (fr > 0) leg(sd * lx, lf, hipH, up, lo, w, sw, -lift, colU, colL, hoof);
-      else leg(sd * lx, -lf, hipH, up, lo, w, sw + 0.18, -0.36 + lift * 0.6, colU, colL, hoof);
-    }
-  };
-  const eye = (pf, ph, hw) => { B(near * (hw + 0.3), pf, ph, -0.5, 0.5, -1.6, 1.6, -1.6, 1.6, 0, '#111'); B(near * (hw + 0.6), pf + 0.6, ph + 0.6, -0.3, 0.3, -0.5, 0.5, -0.5, 0.5, 0, '#fff'); };
   const tint = opts.tint ? (col => tintCol(col, opts.tint)) : (col => col);
+  const col = tint(L.col), dk = tint(L.dark);
+  AN.ink = L.ink; AN.lw = 1.6;
+  const ph = t * 9, bob = Math.abs(Math.sin(ph)) * 1.4 * gait, sway = Math.sin(t * 4.5);
+  // leg pose: hip (x, y) -> knee -> foot on the ground. off = phase offset; len = total length
+  const legPts = (hx, hy, len, off, front) => {
+    const sw = Math.sin(ph + off) * 0.34 * gait, lift = Math.max(0, Math.cos(ph + off)) * 0.6 * gait;
+    const up = len * 0.52, lo = len * 0.5;
+    const kx = hx + Math.sin(sw) * up, ky = hy + Math.cos(sw) * up;
+    const bend = front ? -lift : lift * 0.7 + 0.15;
+    const fx = kx + Math.sin(sw + bend) * lo, fy = Math.min(0, ky + Math.cos(sw + bend) * lo);
+    return [[hx, hy], [kx, ky], [fx, fy]];
+  };
+  const legs4 = (fx0, bx0, hy, len, w, cFar, cNear, foot) => {
+    // far pair first (darker), then near pair
+    AN.limb(c, legPts(fx0 - 3, hy, len, Math.PI, true), w, cFar, foot);
+    AN.limb(c, legPts(bx0 - 3, hy, len, 0, false), w, cFar, foot);
+    return () => { AN.limb(c, legPts(fx0, hy, len, 0, true), w, cNear, foot); AN.limb(c, legPts(bx0, hy, len, Math.PI, false), w, cNear, foot); };
+  };
 
   c.save();
-  c.translate(x, y); c.scale(s, s);
-  c.lineJoin = 'round';
-  _rbV.sa = sa; _rbV.ca = ca;
-  const bob = Math.abs(Math.sin(t * 9)) * 1.6 * gait;
-  const sway = Math.sin(t * 4.5);
+  c.translate(x, y); c.scale(s * (dir < 0 ? -1 : 1), s);
+  c.lineJoin = 'round'; c.lineCap = 'round';
 
   switch (kind) {
     case 'elephant': {
-      const col = tint(L.col), dk = tint(L.dark), nail = '#c9c2b4';
-      const hh = 30 + bob;
-      legs(12, 20, hh + 4, 17, 16, 13, col, col, nail, 0.3, 0.45);
-      B(0, 0, hh, -18, 18, -28, 26, -4, 0, 0, col);                             // belly (rounds the underside)
-      B(0, 0, hh, -21, 21, -32, 30, 0, 34, 0, col);                             // barrel
-      B(0, 10, hh, -17, 17, -6, 26, 34, 42, 0, col);                            // shoulder hump
-      B(0, -14, hh, -16, 16, -26, 0, 34, 39, 0, col);                           // rump
-      const [tf, th] = seg(0, -32, hh + 28, 16, Math.PI - 0.35 - sway * 0.25, 2, dk);
-      B(0, tf, th, -2, 2, -2, 2, -5, 0, 0, '#3a3f45');                          // tail tuft
-      const hf = 30, hz = hh + 26;
-      B(0, hf, hz, -15, 15, 0, 18, -12, 14, 0, col);                            // head
-      B(0, hf + 2, hz, -12, 12, 0, 14, 14, 19, 0, col);                         // forehead dome
-      const flap = Math.sin(t * 3) * 0.22;
-      for (const sd of [-1, 1]) B(sd * 16, hf + 4, hz + 8, -1.4, 1.4, -18, 2, -26, 8, 0, [[0.85, dk], [1, col]], sd * (0.2 + flap)); // big ears
-      for (const sd of [-1, 1]) seg(sd * 7, hf + 16, hz - 8, 11, 2.0, 2.6, '#fffaf0');  // tusks curve forward-up
-      // three-piece trunk: hangs and swings, or rears up to spray
-      let a = opts.spray ? 1.5 : Math.PI - 0.12 - sway * 0.18, [f1, h1] = [hf + 17, hz - 2];
-      const curl = opts.spray ? -0.5 : -0.22;
-      [[13, 10], [12, 8], [11, 6.5]].forEach(([len, w]) => { [f1, h1] = seg(0, f1, h1, len, a, w, col); a += curl; });
-      B(0, f1, h1, -3.2, 3.2, -3.2, 3.2, -1.5, 1.5, 0, dk);                     // trunk tip
-      eye(hf + 12, hz + 4, 15);
+      const by = -40 - bob, nail = '#f3ead8';
+      const near = legs4(18, -18, by + 12, 30 + bob, 13, dk, col, nail);
+      // tail
+      AN.limb(c, [[-32, by - 6], [-38, by + 4 + sway * 2], [-37, by + 12]], 2.4, col);
+      const body = q => q.ellipse(0, by, 35, 25, 0, 0, TAU);
+      AN.blob(c, body, col); AN.cel(c, body, dk, by + 8);
+      near();
+      // head, ear, trunk
+      const hx = 30, hy = by - 10;
+      const flap = Math.sin(t * 3) * 0.12;
+      AN.ell(c, hx - 8, hy - 2, 14, 18, dk, -0.25 + flap);
+      c.beginPath(); c.ellipse(hx - 8, hy - 1, 9, 12.5, -0.25 + flap, 0, TAU); c.fillStyle = '#f4a6b8'; c.fill();
+      const head = q => q.ellipse(hx + 2, hy, 17, 16, 0, 0, TAU);
+      AN.blob(c, head, col); AN.cel(c, head, dk, hy + 9);
+      const tr = opts.spray ? [[hx + 15, hy + 4], [hx + 26, hy - 6], [hx + 30, hy - 26]] : [[hx + 15, hy + 4], [hx + 22, hy + 18 + sway], [hx + 20 + sway * 2, hy + 32]];
+      AN.limb(c, tr, 8.5, col);
+      if (opts.spray) { c.fillStyle = '#9ee6ff'; for (let i = 0; i < 4; i++) { c.beginPath(); c.arc(hx + 32 + i * 6, hy - 30 - Math.sin(t * 20 + i) * 3, 2.6 - i * 0.4, 0, TAU); c.fill(); } }
+      AN.limb(c, [[hx + 12, hy + 9], [hx + 19, hy + 12], [hx + 24, hy + 9]], 2.6, '#fffaf0');   // tusk
+      AN.eye(c, hx + 6, hy - 4, 4.6, t, '#3a5a8a');
+      AN.blush(c, hx + 9, hy + 5, 3.2);
       break;
     }
     case 'giraffe': {
-      const col = tint(L.col), dk = tint(L.dark), hoof = '#3b2a1a';
-      const hh = 52 + bob;
-      legs(7, 15, hh + 2, 27, 26, 6, [[0.3, col], [1, col]], [[0.15, '#f7e0a0'], [1, col]], hoof, 0.42, 0.8);
-      B(0, 0, hh, -10, 10, -20, 20, 0, 20, 0.14, col);                          // body, front higher
-      B(0, 10, hh + 4, -9, 9, -8, 12, 18, 25, 0.1, col);                        // withers
-      B(0, -2, hh - 1, -8, 8, -16, 14, -3, 0, 0.14, col);                       // belly
-      for (const [pf, ph, w] of [[-13, 9, 3], [-5, 13, 3.5], [4, 10, 3], [-9, 3, 2.5], [12, 15, 3], [1, 4, 2.5], [-15, 15, 2.2], [9, 4, 2.2]]) B(near * 10.3, pf, hh + ph, -0.6, 0.6, -w, w, -w * 0.8, w * 0.8, 0.14, dk); // patches
-      const [tf, th] = seg(0, -20, hh + 14, 18, Math.PI - 0.3 - sway * 0.3, 1.6, col);
-      B(0, tf, th, -1.8, 1.8, -1.8, 1.8, -5, 0, 0, dk);
-      const nk = 0.42 + Math.sin(t * 3) * 0.06 + (opts.kick ? Math.sin(opts.kick * Math.PI) * 0.7 : 0);
-      let [nf, nh] = seg(0, 16, hh + 18, 32, nk, 9, col, 10);                   // neck, lower
-      B(0, 16, hh + 18, -1, 1, -6, -4, 0, 32, -nk, dk);                          // mane (back of the neck)
-      for (const fr of [0.3, 0.7]) B(near * 4.8, 16 + Math.sin(nk) * 32 * fr, hh + 18 + Math.cos(nk) * 32 * fr, -0.5, 0.5, -3, 3, -3, 3, 0, dk);
-      const n2 = nk * 0.75;
-      const [hf, hz] = seg(0, nf, nh, 26, n2, 7, col, 8);                       // neck, upper
-      B(0, nf, nh, -1, 1, -5, -3, 0, 26, -n2, dk);
-      B(0, hf, hz, -5.5, 5.5, -4, 10, -5, 5, 0.25, col);                        // head
-      B(0, hf + 9, hz - 3, -4, 4, 0, 7, -4, 3, 0.25, [[0.4, '#7a5a3a'], [1, col]]); // muzzle
-      for (const sd of [-1, 1]) { B(sd * 2.5, hf - 1, hz + 5, -0.9, 0.9, -0.9, 0.9, 0, 6, 0, col); B(sd * 2.5, hf - 1, hz + 11, -1.4, 1.4, -1.4, 1.4, 0, 2, 0, dk); } // ossicones
-      for (const sd of [-1, 1]) B(sd * 6, hf - 2, hz + 3, -1, 1, -1.5, 1.5, 0, 5, 0, col, sd * 1.1);   // ears
-      eye(hf + 3, hz + 2, 5.5);
+      const by = -60 - bob, hoof = '#5a3a1a';
+      const near = legs4(14, -14, by + 8, 52 + bob, 5.5, dk, col, hoof);
+      AN.limb(c, [[-24, by - 4], [-29, by + 8 + sway * 2], [-28, by + 18]], 1.8, col);
+      const body = q => q.ellipse(0, by, 26, 15, -0.12, 0, TAU);
+      AN.blob(c, body, col);
+      c.save(); c.beginPath(); body(c); c.clip();
+      c.fillStyle = dk; for (const [px, py, r] of [[-14, -4, 5], [-3, -8, 5.5], [9, -5, 5], [-8, 5, 4.5], [4, 4, 4.5], [17, 3, 3.5], [-19, 5, 3.5]]) { c.beginPath(); c.ellipse(px, by + py, r, r * 0.8, 0.3, 0, TAU); c.fill(); }
+      c.restore();
+      AN.cel(c, body, 'rgba(120,50,0,0.22)', by + 6);
+      near();
+      // neck: bends forward to head the ball on a kick
+      const k = opts.kick ? Math.sin(opts.kick * Math.PI) : 0;
+      const nb = [16, by - 6], nt = [32 + k * 18, by - 58 + k * 22 + Math.sin(t * 3) * 2];
+      AN.limb(c, [nb, [(nb[0] + nt[0]) / 2 + 2, (nb[1] + nt[1]) / 2], nt], 10, col);
+      c.fillStyle = dk; for (const f of [0.3, 0.55, 0.8]) { c.beginPath(); c.arc(lerp(nb[0], nt[0], f) + 1, lerp(nb[1], nt[1], f), 2.4, 0, TAU); c.fill(); }
+      AN.limb(c, [[nb[0] - 4, nb[1] - 4], [nt[0] - 6, nt[1] + 2]], 2.4, '#a0522d');  // mane
+      const [hx, hy] = nt;
+      for (const ox of [-3, 2]) { AN.limb(c, [[hx + ox, hy - 6], [hx + ox - 1, hy - 14]], 2, col); AN.ell(c, hx + ox - 1, hy - 15, 2.2, 2.2, '#7a3d12'); }
+      AN.ell(c, hx - 7, hy - 5, 4.5, 2.2, col, -0.5);                                   // ear
+      const head = q => { q.ellipse(hx + 2, hy, 9, 7.5, 0.15, 0, TAU); };
+      AN.blob(c, head, col);
+      AN.ell(c, hx + 10, hy + 3, 6, 4.6, '#f2c48a', 0.2);                              // muzzle
+      AN.eye(c, hx + 1, hy - 1.5, 3.6, t, '#6b3a16');
+      AN.blush(c, hx + 6, hy + 3, 2.2);
       break;
     }
     case 'zebra': case 'wildebeest': {
-      const zebra = kind === 'zebra';
-      const col = tint(L.col), dk = tint(L.dark), hoof = '#222';
-      const stripes = zebra ? [[0.2, dk], [0.4, col], [0.6, dk], [0.8, col], [1, dk]] : col;
-      const hh = 31 + bob;
-      legs(7, 17, hh + 2, 16, 16, 6, stripes, zebra ? [[0.25, col], [0.5, dk], [0.75, col], [1, dk]] : [[0.3, '#222'], [1, col]], hoof, 0.6);
-      const n = zebra ? 8 : 1, bl = 48;
-      for (let i = 0; i < n; i++) {                                              // striped body slices, rounded at the ends
-        const f0 = -24 + bl * i / n, f1 = -24 + bl * (i + 1) / n, e = zebra ? Math.min(i, n - 1 - i) : 2, inset = e === 0 ? 2.5 : e === 1 ? 0.8 : 0;
-        B(0, 0, hh, -10 + inset * 0.6, 10 - inset * 0.6, f0, f1, inset, 22 - inset * 0.7, 0, zebra && i % 2 ? dk : col);
-      }
-      if (!zebra) B(0, 10, hh, -10.5, 10.5, -4, 16, 8, 26, 0, col);             // wildebeest: hunched shoulders
-      const [tf, th] = seg(0, -24, hh + 18, 15, Math.PI - 0.35 - Math.sin(t * 6) * 0.3, 1.6, col);
-      B(0, tf, th, -2, 2, -2, 2, -7, 0, 0, dk);                                  // tail switch
-      const hp = 0.75 + (opts.kick ? 0.5 : 0) + (opts.charge ? 0.6 : 0) + sway * 0.05;
-      const [nf, nh] = seg(0, 20, hh + 14, 18, hp, 9, zebra ? [[0.33, col], [0.66, dk], [1, col]] : col, 11); // neck
-      B(0, 20, hh + 14, -1.2, 1.2, -7, -4, 0, 20, -hp, zebra ? [[0.25, dk], [0.5, col], [0.75, dk], [1, col]] : dk); // mane
-      const ha = hp + 1.2;
-      B(0, nf, nh, -5, 5, -4, 6, -4, 5, 0, col);                                 // head (cheeks)
-      const [mf, mh] = seg(0, nf + 3, nh + 1, 13, ha, 7, zebra ? [[0.35, col], [0.6, dk], [1, col]] : col, 8); // long face
-      B(0, mf, mh, -3.8, 3.8, -3.8, 3.8, -2, 2, 0, zebra ? '#2a2a2a' : '#1a1a1a');  // nose
-      for (const sd of [-1, 1]) B(sd * 3.2, nf - 2, nh + 4, -1, 1, -1.4, 1.4, 0, 6, 0.2, zebra ? [[0.5, col], [1, dk]] : col, sd * 0.3); // ears
+      const zebra = kind === 'zebra', by = -36 - bob, hoof = '#222';
+      const near = legs4(16, -16, by + 6, 30 + bob, 5.5, zebra ? '#dcdce6' : dk, col, hoof);
+      AN.limb(c, [[-24, by - 4], [-29, by + 6 + Math.sin(t * 6) * 3], [-28, by + 15]], 1.8, col);
+      const body = q => q.ellipse(0, by, 25, 13.5, 0, 0, TAU);
+      AN.blob(c, body, col);
+      if (zebra) {
+        c.save(); c.beginPath(); body(c); c.clip(); c.strokeStyle = dk; c.lineWidth = 3.2;
+        for (let i = -4; i <= 4; i++) { c.beginPath(); c.moveTo(i * 5.5 - 3, by - 16); c.quadraticCurveTo(i * 5.5 + 3, by - 2, i * 5.5 - 2, by + 16); c.stroke(); }
+        c.restore();
+      } else { AN.ell(c, 10, by - 6, 14, 10, col); }
+      AN.cel(c, body, zebra ? 'rgba(60,60,110,0.18)' : 'rgba(0,0,0,0.22)', by + 5);
+      near();
+      const charge = opts.charge ? 1 : 0, k = opts.kick ? Math.sin(opts.kick * Math.PI) : 0;
+      const nb = [17, by - 4], nt = [30 + charge * 6, by - 20 + charge * 16 + k * 8 + sway];
+      AN.limb(c, [nb, nt], 9, col);
+      // mane: a spiky crest
+      c.fillStyle = zebra ? dk : dk; c.strokeStyle = AN.ink; c.lineWidth = 1.2; c.beginPath();
+      for (let i = 0; i <= 5; i++) { const f = i / 5, mx = lerp(nb[0] - 4, nt[0] - 4, f), my = lerp(nb[1] - 4, nt[1] - 4, f); c.lineTo(mx - 2, my - 4); c.lineTo(mx + 1, my); }
+      c.stroke(); c.fill();
+      const [hx, hy] = nt;
+      AN.ell(c, hx - 4, hy - 7, 2.2, 4.6, col, -0.4);                                   // ear
+      const head = q => { q.moveTo(hx - 6, hy - 5); q.quadraticCurveTo(hx + 4, hy - 9, hx + 14, hy + 1 + charge * 3); q.quadraticCurveTo(hx + 17, hy + 8 + charge * 3, hx + 9, hy + 8 + charge * 2); q.quadraticCurveTo(hx - 3, hy + 9, hx - 6, hy - 5); };
+      AN.blob(c, head, col);
+      if (zebra) { c.save(); c.beginPath(); head(c); c.clip(); c.strokeStyle = dk; c.lineWidth = 2; for (let i = 0; i < 3; i++) { c.beginPath(); c.moveTo(hx - 3 + i * 4, hy - 8); c.lineTo(hx - 1 + i * 4, hy + 8); c.stroke(); } c.restore(); }
+      AN.ell(c, hx + 13, hy + 4 + charge * 2.5, 4, 3.6, zebra ? '#3a3a46' : '#2a2420');   // nose
       if (!zebra) {
-        for (const sd of [-1, 1]) { const [hx, hz2] = [nf, nh + 4]; B(sd * 4, hx, hz2, -1.2, 1.2, -1.2, 1.2, 0, 5, 0, '#e8dcc8', sd * 1.3); B(sd * 8, hx, hz2 + 3, -1, 1, -1, 1, 0, 4, 0, '#e8dcc8', sd * 0.2); } // curved horns
-        B(0, nf + 6, nh - 6, -1.5, 1.5, -2, 2, -7, 0, 0, '#222');                // beard
+        for (const ox of [0, -3]) AN.limb(c, [[hx - 2 + ox, hy - 5], [hx - 9 + ox, hy - 9], [hx - 6 + ox, hy - 15]], 2.2, '#efe6d6');  // horns
+        AN.limb(c, [[hx + 6, hy + 8], [hx + 5, hy + 14]], 3, dk);                     // beard
       }
-      eye(nf + 2, nh + 2, 5);
+      AN.eye(c, hx + 2, hy - 1, 3.4, t, zebra ? '#4a3a6a' : '#6b4a2a', charge);
+      AN.blush(c, hx + 6, hy + 4, 2.2);
       break;
     }
     case 'camel': {
-      const col = tint(L.col), dk = tint(L.dark), pad = '#6e5130';
-      const sit = opts.sit;
-      const hh = (sit ? 9 : 40) + (sit ? 0 : bob);
-      if (!sit) legs(8, 17, hh + 2, 21, 21, 6.5, col, col, pad, 0.45, 0.85);
-      else for (const sd of [-1, 1]) for (const fr of [-1, 1]) { B(sd * 9, fr * 16, 9, -4, 4, -9, 9, -9, 0, 0, col); B(sd * 9, fr * 16 + 9, 2, -3.5, 3.5, -2, 4, -2, 1, 0, pad); }
-      B(0, 0, hh, -11, 11, -24, 24, 0, 21, 0, col);                              // body
-      B(0, 0, hh, -9, 9, -18, 18, -3, 0, 0, col);                                // belly
-      B(0, -3, hh + 21, -9, 9, -13, 9, 0, 9, 0, col);                            // hump, lower
-      B(0, -3, hh + 30, -6, 6, -8, 4, 0, 6, 0, col);                             // hump, top (rounded)
-      const [tf, th] = seg(0, -24, hh + 18, 14, Math.PI - 0.25 - sway * 0.2, 1.6, col);
-      B(0, tf, th, -1.8, 1.8, -1.8, 1.8, -4, 0, 0, dk);
-      // S-shaped neck: dips forward, then rises
-      const dip = opts.spray ? 1.4 : 1.95 + sway * 0.05;
-      const [n1f, n1h] = seg(0, 22, hh + 13, 17, dip, 8, col, 9);
-      const [hf, hz] = seg(0, n1f, n1h, 19, opts.spray ? 0.9 : 0.3, 7, col, 8);
-      B(0, n1f, n1h, -1.2, 1.2, -6, -3, 0, 18, -(opts.spray ? 0.9 : 0.3), dk);   // neck fur
-      B(0, hf, hz, -5.5, 5.5, -4, 8, -4, 5, 0, col);                             // head
-      B(0, hf + 8, hz - 2, -4.5, 4.5, 0, 8, -4, 3, 0, col);                      // muzzle
-      B(0, hf + 13, hz - 5, -4, 4, 0, 3, -2, 0, opts.spray ? -0.6 : 0.15, dk);  // droopy lip
-      for (const sd of [-1, 1]) B(sd * 4.5, hf - 2, hz + 4, -1, 1, -1.2, 1.2, 0, 3.5, 0, col, sd * 0.6); // ears
-      eye(hf + 3, hz + 2, 5.5);
+      const sit = opts.sit, by = (sit ? -17 : -46) - (sit ? 0 : bob), pad = '#8a6a40';
+      let near = () => {};
+      if (!sit) near = legs4(16, -16, by + 8, 38 + bob, 6, dk, col, pad);
+      else for (const fx0 of [-16, 14]) AN.ell(c, fx0, -6, 11, 5, dk);
+      AN.limb(c, [[-24, by - 4], [-29, by + 6 + sway * 2], [-28, by + 15]], 1.8, col);
+      const body = q => { q.ellipse(0, by, 26, 14, 0, 0, TAU); q.moveTo(14, by - 8); q.ellipse(-3, by - 13, 14, 12, 0, 0, TAU); };
+      AN.blob(c, q => q.ellipse(-3, by - 13, 14, 12, 0, 0, TAU), col);            // hump
+      const torso = q => q.ellipse(0, by, 26, 14, 0, 0, TAU);
+      AN.blob(c, torso, col); AN.cel(c, torso, dk, by + 5);
+      c.beginPath(); c.ellipse(-3, by - 12, 13, 10.5, 0, Math.PI * 1.05, Math.PI * 1.95); c.strokeStyle = col; c.lineWidth = 3; c.stroke(); // blend hump into body
+      if (sit) for (const fx0 of [-12, 18]) AN.ell(c, fx0, -5, 10, 4.5, col);
+      near();
+      // S-shaped neck; spits with the head thrown up
+      const up = opts.spray ? 1 : 0;
+      const nb = [20, by - 2], nm = [32, by + 4 - up * 10], nt = [36 + up * 2, by - 18 - up * 12 + sway];
+      AN.limb(c, [nb, nm, nt], 8.5, col);
+      const [hx, hy] = nt;
+      AN.ell(c, hx - 3, hy - 7, 2, 3.4, col, -0.3);
+      const head = q => { q.ellipse(hx + 5, hy, 10, 6.5, 0.15 - up * 0.3, 0, TAU); };
+      AN.blob(c, head, col);
+      c.strokeStyle = AN.ink; c.lineWidth = 1.2; c.beginPath(); c.moveTo(hx + 10, hy + 4); c.quadraticCurveTo(hx + 13, hy + 6 + up * 2, hx + 15, hy + 3); c.stroke();
+      if (up) { c.fillStyle = '#c0eb75'; c.beginPath(); c.arc(hx + 18, hy + 2, 2.2, 0, TAU); c.fill(); }
+      AN.eye(c, hx + 3, hy - 1.5, 3.2, t, '#5e4220');
+      c.strokeStyle = AN.ink; c.lineWidth = 1.1; c.beginPath(); c.moveTo(hx + 0.5, hy - 4.8); c.lineTo(hx + 6, hy - 4.2); c.stroke(); // sleepy lid
+      AN.blush(c, hx + 7, hy + 2.5, 2.2);
       break;
     }
     case 'goat': {
-      const col = tint(L.col), dk = tint(L.dark), hoof = '#4a4a4a';
-      const hh = 17 + bob;
-      legs(5, 11, hh + 1, 9, 9, 4.2, col, [[0.3, '#bdbdbd'], [1, col]], hoof, 0.65);
-      B(0, 0, hh, -7.5, 7.5, -15, 15, 0, 14, 0, col);                            // body
-      B(0, 2, hh + 14, -6, 6, -11, 11, 0, 2.5, 0, col);                          // back (rounded)
-      B(0, 0, hh, -6, 6, -11, 11, -2, 0, 0, col);                                // belly
-      B(0, -15, hh + 12, -1.6, 1.6, -1.5, 1.5, 0, 6, 0.6 + Math.sin(t * 12) * 0.3, col);   // flicking tail
-      const ch = opts.charge ? 1.5 : 0.55 + Math.sin(t * 5) * 0.08;
-      const [hf, hz] = seg(0, 13, hh + 9, 9, ch, 6, col, 7);                     // neck
-      B(0, hf, hz, -4.5, 4.5, -3, 6, -3, 4, 0, col);                             // head
-      const [mf, mh] = seg(0, hf + 4, hz, 7, ch + 1.1, 4.4, col, 5);             // snout
-      B(0, mf, mh, -2.4, 2.4, -2.4, 2.4, -1.2, 1.2, 0, '#c9a3a3');                 // nose
-      B(0, hf + 4, hz - 4, -1.2, 1.2, -1.5, 1.5, -6, 0, 0, '#d8d8d8');           // beard
-      for (const sd of [-1, 1]) {                                                // curved horns sweep back
-        const [h1f, h1h] = seg(sd * 2.5, hf - 1, hz + 3, 5, -0.5, 1.8, dk);
-        seg(sd * 2.8, h1f, h1h, 4.5, -1.5, 1.4, dk);
-        B(sd * 5.5, hf - 1, hz + 2, -1, 1, -2, 1.5, -1, 1, 0, col, sd * 1.2);   // floppy ears
-      }
-      eye(hf + 2, hz + 2, 4.5);
+      const by = -20 - bob, hoof = '#5a5a5a';
+      const near = legs4(9, -9, by + 4, 16 + bob, 3.6, dk, col, hoof);
+      AN.limb(c, [[-14, by - 3], [-17, by - 8 + Math.sin(t * 12) * 2]], 2.4, col);   // flicking tail
+      const body = q => q.ellipse(0, by, 15, 9, 0, 0, TAU);
+      AN.blob(c, body, col); AN.cel(c, body, dk, by + 3);
+      near();
+      const ch = opts.charge ? 1 : 0;
+      const [hx, hy] = [16 + ch * 3, by - 9 + ch * 9 + Math.sin(t * 5) * 0.8];
+      AN.limb(c, [[11, by - 3], [hx - 2, hy + 2]], 6, col);
+      for (const ox of [-2, 1]) AN.limb(c, [[hx - 3 + ox, hy - 5], [hx - 8 + ox, hy - 10 - ch * 2], [hx - 13 + ox, hy - 7 - ch * 3]], 2.2, '#8a7f72');  // horns
+      AN.ell(c, hx - 6, hy - 1, 4, 1.8, col, 0.5);                                      // floppy ear
+      const head = q => { q.ellipse(hx + 2, hy, 6.5, 5.5, 0.3 + ch * 0.4, 0, TAU); };
+      AN.blob(c, head, col);
+      AN.ell(c, hx + 7, hy + 3 + ch * 1.5, 2.6, 2, '#f2b8c0');
+      AN.limb(c, [[hx + 3, hy + 5], [hx + 3, hy + 9]], 2.2, '#dedede');                 // beard
+      AN.eye(c, hx + 1, hy - 1, 2.6, t, '#8a6a2a', ch);
+      AN.blush(c, hx + 4.5, hy + 2.2, 1.6);
       break;
     }
     case 'penguin': {
-      const col = tint(L.col);
-      const wob = Math.sin(t * 14) * 0.08;
-      // belly-sliding: body lies along the ground, white belly underneath
-      B(0, 0, 2, -9, 9, -16, 16, 0, 15, 0, [[0.4, '#ffffff'], [1, col]], wob);
-      B(0, 0, 2, -7, 7, -19, 19, 1, 12, 0, [[0.45, '#ffffff'], [1, col]], wob);   // rounder ends
-      B(0, 18, 4, -7, 7, 0, 11, 0, 13, 0, col);                                  // head
-      B(near * 0.5, 22, 4, -6.6, 6.6, 0, 6, 3, 9, 0, '#ffffff');                 // white face patch
-      B(0, 29, 7, -1.8, 1.8, 0, 6, -1.5, 1.5, 0, '#ff9f1c');                     // beak
-      for (const sd of [-1, 1]) B(sd * 10, 2, 9, -1, 1, -7, 5, -1, 1, 0, col, sd * 0.6 + Math.sin(t * 18) * 0.4); // flippers
-      for (const sd of [-1, 1]) B(sd * 4, -19, 4, -2.4, 2.4, -5, 0, -1, 1, 0, '#ff9f1c'); // feet
-      eye(26, 10, 7);
+      const wob = Math.sin(t * 14) * 0.06;
+      c.rotate(wob);
+      for (const sd of [-1, 1]) AN.limb(c, [[-14, -4 + sd], [-22, -2 + sd * 2]], 3, '#ffa94d');       // feet
+      const body = q => q.ellipse(0, -9, 20, 9.5, 0, 0, TAU);
+      AN.blob(c, body, col);
+      c.save(); c.beginPath(); body(c); c.clip(); c.fillStyle = '#ffffff'; c.beginPath(); c.ellipse(2, -2, 18, 6, 0, 0, TAU); c.fill(); c.restore();
+      AN.limb(c, [[0, -12], [-8, -18 + Math.sin(t * 18) * 3]], 3.6, col);                     // flipper
+      const head = q => q.ellipse(19, -12, 8.5, 8, 0, 0, TAU);
+      AN.blob(c, head, col);
+      c.beginPath(); c.ellipse(22, -10, 5, 5, 0, 0, TAU); c.fillStyle = '#fff'; c.fill();
+      AN.blob(c, q => { q.moveTo(26, -12); q.lineTo(33, -9.5); q.lineTo(26, -7.5); q.closePath(); }, '#ffa94d');
+      AN.eye(c, 22, -12, 2.6, t, '#2a3a6a');
+      AN.blush(c, 24.5, -7.5, 1.6);
       break;
     }
   }
-  parts.sort((p, q) => p.d - q.d);
-  for (const p of parts) p.f();
   c.restore();
 }
 
