@@ -88,6 +88,7 @@ const Coach = {
     const warmUp = c && c.oppAi && Coach.practising(c), O = c && other(c.T), os = O ? O.score : 0;
     uMatch.call(this, dt);
     if (!c || m !== M) return;
+    if (M.golden && c.oppAi) Coach.release(c); // golden goal is always for real
     // a CPU goal (or an own goal) while you're still learning doesn't count
     if (warmUp && O.score > os) { O.score = os; const sc = M.lastScorer; if (sc && sc.team === O && sc.stats.goals > 0) sc.stats.goals--; this.toast('🎓 Warm-up goal. It doesn\'t count!', '#ffe066'); }
     if (this.paused || this.screen !== 'match') return;
