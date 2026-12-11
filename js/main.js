@@ -863,6 +863,7 @@ const App = {
     const iy = gy + (narrow ? 26 * u : 0);
     this.panel(c, gx, iy, gw, 190 * u);
     text(c, cap.team.toUpperCase(), gx + 16 * u, iy + 22 * u, 20 * u, cap.color === '#111111' ? '#fff' : (cap.color2 === '#111111' ? cap.color : cap.color2), 'left', '#000', 4 * u);
+    styleBadge(c, cap, gx + gw - 14 * u, iy + 22 * u, 13 * u);
     wrapText(c, cap.blurb, gx + 16 * u, iy + 48 * u, gw - 32 * u, 14 * u, '#fff');
     const stats = [['SPEED', cap.speed / 1.25], ['POWER', cap.power / 1.3], ['TACKLE', cap.tackle / 1.45], ['SIZE', cap.size / 1.35]];
     stats.forEach(([n, v], i) => {
@@ -910,6 +911,7 @@ const App = {
     const gx = lw + 12 * u, gw = W - gx - 10 * u, iy = 70 * u, ih = 160 * u;
     this.panel(c, gx, iy, gw, ih);
     text(c, cap.team.toUpperCase(), gx + 12 * u, iy + 17 * u, 17 * u, cap.color === '#111111' ? '#fff' : (cap.color2 === '#111111' ? cap.color : cap.color2), 'left', '#000', 3 * u);
+    styleBadge(c, cap, gx + gw - 10 * u, iy + 17 * u, 11 * u);
     wrapFit(c, cap.blurb, gx + 12 * u, iy + 46 * u, gw - 24 * u, 12.5 * u, 2, '#fff');
     const stats = [['SPEED', cap.speed / 1.25], ['POWER', cap.power / 1.3], ['TACKLE', cap.tackle / 1.45], ['SIZE', cap.size / 1.35]];
     stats.forEach(([n, v], i) => {

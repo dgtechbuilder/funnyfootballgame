@@ -153,7 +153,8 @@ function renderMatch(screen) {
   for (const p of M.all) {
     if (p.hidden) continue;
     const a = 0.3 * clamp(1 - p.z / 300, 0.2, 1);
-    groundEllipse(c, p.x, p.y, p.r * 1.1, `rgba(0,0,0,${a})`);
+    groundEllipse(c, p.x + 5, p.y - 3, p.r * 1.45, `rgba(0,0,0,${(a * 0.4).toFixed(3)})`);   // soft penumbra, thrown a little back
+    groundEllipse(c, p.x + 1, p.y, p.r * 0.95, `rgba(0,0,0,${a})`);                          // contact shadow
     if (p.human && p.humanH) {
       const col = p.humanH.color;
       c.strokeStyle = col; c.lineWidth = 3 * CZ;
@@ -239,6 +240,11 @@ function renderMatch(screen) {
   // overhead labels (bubbles, player tags) on top of everything
   for (const p of M.all) if (!p.hidden) drawPlayerOverlay(c, p);
   c = Scene.end(screen); // from here on (fades, HUD) draw straight onto the full-resolution screen
+  if (Perf.q.glow) { // a soft broadcast-camera vignette: pulls the eye to the middle and adds depth
+    const vg = c.createRadialGradient(VW / 2, VH * 0.55, Math.min(VW, VH) * 0.45, VW / 2, VH * 0.55, Math.hypot(VW, VH) * 0.62);
+    vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,10,0.28)');
+    c.fillStyle = vg; c.fillRect(0, 0, VW, VH);
+  }
 
   if (M.blackout > 0) {
     const a = Math.min(1, M.blackout * 2, (4.5 - M.blackout) * 4) * 0.86;
@@ -382,9 +388,16 @@ function drawGrassDetail(c, S) {
 function drawPitch(c) {
   const S = M.stadium;
   const y0 = PY(0), y1 = PY(FH);
-  const n = 14, w = FW / n;
+  const n = 16, w = FW / n;
   for (let i = 0; i < n; i++) quad(c, [P3(i * w, 0), P3((i + 1) * w + 1, 0), P3((i + 1) * w + 1, FH), P3(i * w, FH)], i % 2 ? S.grassA : S.grassB);
-  if (Perf.q.grass) drawGrassDetail(c, S);
+  if (Perf.q.grass) {
+    // cross-mowing: faint bands the other way make the classic checkerboard of a real stadium pitch
+    const rows = 8, rh = FH / rows;
+    c.fillStyle = S.id === 'kili' ? 'rgba(255,255,255,0.10)' : 'rgba(255,255,230,0.055)'; c.beginPath();
+    for (let j = 0; j < rows; j += 2) { const a = P3(0, j * rh), b = P3(FW, j * rh), d = P3(FW, (j + 1) * rh), e = P3(0, (j + 1) * rh); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.lineTo(d[0], d[1]); c.lineTo(e[0], e[1]); c.closePath(); }
+    c.fill();
+    drawGrassDetail(c, S);
+  }
   // run-off area beyond goal lines
   c.fillStyle = shade(S.grassA, -0.15);
   quad(c, [P3(-GOAL_D - 40, 0), P3(0, 0), P3(0, FH), P3(-GOAL_D - 40, FH)], c.fillStyle);
@@ -411,6 +424,40 @@ function drawPitch(c) {
     circle(c, PX(gx + dir * 180, FH / 2), PY(FH / 2), 3.5 * KZ(FH / 2), S.line);
   }
   c.save(); c.globalAlpha = 0.14; text(c, GAME_NAME, PX(FW / 2, FH / 2), PY(FH / 2), 46 * KZ(FH / 2), '#fff', 'center', null); c.restore();
+  drawPitchLight(c, S);
+}
+
+// Light and depth over the pitch: the far side sits a little in the haze and in the shadow of the main
+// stand, the near side catches the light, and (on better devices) floodlights leave soft pools on the grass.
+// A handful of big translucent fills, no per-blade work.
+function drawPitchLight(c, S) {
+  const xa = -GOAL_D - 40, xb = FW + GOAL_D + 40;
+  const pitch = [P3(xa, 0), P3(xb, 0), P3(xb, FH), P3(xa, FH)];
+  const yTop = PY(0), yBot = PY(FH);
+  const g = c.createLinearGradient(0, yTop, 0, yBot);
+  const haze = S.night ? '8,10,30' : S.id === 'kili' ? '90,130,170' : '20,40,60';
+  g.addColorStop(0, `rgba(${haze},${S.night ? 0.32 : 0.2})`); g.addColorStop(0.45, `rgba(${haze},0)`);
+  g.addColorStop(1, S.night ? 'rgba(255,250,220,0.03)' : 'rgba(255,248,215,0.08)');
+  quad(c, pitch, g);
+  // the main stand's shadow falls across the far touchline
+  const sd = 150, sg = c.createLinearGradient(0, yTop, 0, PY(sd));
+  sg.addColorStop(0, `rgba(0,0,0,${S.night ? 0.2 : 0.3})`); sg.addColorStop(0.75, 'rgba(0,0,0,0.06)'); sg.addColorStop(1, 'rgba(0,0,0,0)');
+  quad(c, [P3(xa, 0), P3(xb, 0), P3(xb, sd), P3(xa, sd)], sg);
+  if (!Perf.q.glow) return;
+  // floodlight pools: soft round sheens, warmer and stronger at night
+  c.save();
+  c.globalCompositeOperation = 'lighter';
+  const pools = S.night ? [[FW * 0.18, FH * 0.35, 0.09], [FW * 0.82, FH * 0.35, 0.09], [FW * 0.5, FH * 0.6, 0.07]] : [[FW * 0.55, FH * 0.55, 0.05]];
+  for (const [x, y, a] of pools) {
+    const px = PX(x, y), py = PY(y), r = (S.night ? 560 : 900) * KZ(y), k = GT(y);
+    if (px + r < 0 || px - r > VW) continue;
+    c.save(); c.translate(px, py); c.scale(1, k);
+    const rg = c.createRadialGradient(0, 0, 0, 0, 0, r);
+    rg.addColorStop(0, S.night ? `rgba(255,240,200,${a})` : `rgba(255,255,230,${a})`); rg.addColorStop(1, 'rgba(255,240,200,0)');
+    c.fillStyle = rg; c.fillRect(-r, -r, r * 2, r * 2);
+    c.restore();
+  }
+  c.restore();
 }
 
 function drawWallsBack(c) {
@@ -497,7 +544,7 @@ function drawPlayerEnt(c, p) {
   const s = playerScale(p);
   const tackling = p.state === 'tackle';
   const o = {
-    look: p.look, role: p.role, kit: p.kit, kit2: p.kit2, skin: p.skin, hat: p.hat, number: p.number,
+    look: p.look, style: p.team.cap.style, role: p.role, kit: p.kit, kit2: p.kit2, skin: p.skin, hat: p.hat, number: p.number,
     face: p.face, anim: p.anim, moving: p.state === 'normal' || p.state === 'recover' || p.state === 'panic' ? p.moving : 0, expr: p.expr,
     tint: p.fx.zap > 0 ? 'zap' : p.state === 'frozen' ? 'ice' : p.fx.soot > 0 ? 'soot' : null,
     lying: p.state === 'down' || tackling || p.state === 'dive',

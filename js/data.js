@@ -9,7 +9,7 @@ const GAME_TAGLINE = "AFRICA'S MOST RIDICULOUS FOOTBALL TOURNAMENT";
 
 const CAPTAINS = [
   {
-    id: 'dayo', name: 'Oga Dayo Danfo', short: 'Dayo', nick: 'King of the Lagos Bus Stop', country: 'Nigeria', flag: '🇳🇬',
+    id: 'dayo', style: 'blocky', name: 'Oga Dayo Danfo', short: 'Dayo', nick: 'King of the Lagos Bus Stop', country: 'Nigeria', flag: '🇳🇬',
     team: 'Danfo Demolition FC', color: '#ffcc00', alt: '#7a5c00', color2: '#111111', skin: '#5a3825',
     speed: 0.9, power: 1.25, tackle: 1.4, size: 1.22,
     superType: 'boulder', superName: 'DANFO DASH', sidekickHat: 'flatcap',
@@ -19,7 +19,7 @@ const CAPTAINS = [
     quips: ['OSHOFREE!', 'ENTER WITH YOUR CHANGE!', 'NO SHAKING!', 'OGA AT THE TOP!'],
   },
   {
-    id: 'kip', name: "Kip 'The Wind' Kiprotich", short: 'Kip', nick: 'Faster Than Nairobi Gossip', country: 'Kenya', flag: '🇰🇪',
+    id: 'kip', style: 'anime', name: "Kip 'The Wind' Kiprotich", short: 'Kip', nick: 'Faster Than Nairobi Gossip', country: 'Kenya', flag: '🇰🇪',
     team: 'Rift Valley Rockets', color: '#d62828', alt: '#6b0f0f', color2: '#ffffff', skin: '#4a2e1c',
     speed: 1.24, power: 0.92, tackle: 0.85, size: 0.94,
     superType: 'zigzag', superName: 'RIFT VALLEY LIGHTNING', sidekickHat: 'headband',
@@ -29,7 +29,7 @@ const CAPTAINS = [
     quips: ['TOO FAST!', 'SAWA SAWA!', 'CATCH ME IF YOU CAN!', 'POLE POLE? NEVER!'],
   },
   {
-    id: 'ama', name: 'Auntie Ama Makola', short: 'Auntie Ama', nick: 'Queen of Makola Market', country: 'Ghana', flag: '🇬🇭',
+    id: 'ama', style: 'clay', name: 'Auntie Ama Makola', short: 'Auntie Ama', nick: 'Queen of Makola Market', country: 'Ghana', flag: '🇬🇭',
     team: 'Black Star Bandits', color: '#1b8a3c', alt: '#0c4a1f', color2: '#fcd116', skin: '#6b4226',
     speed: 0.96, power: 1.12, tackle: 1.25, size: 0.95,
     superType: 'split', superName: 'MARKET DAY MADNESS', sidekickHat: 'headwrap',
@@ -39,7 +39,7 @@ const CAPTAINS = [
     quips: ['AH! YOU THINK?!', 'CHALE!', 'COME AND CHOP!', 'NO DISCOUNT!'],
   },
   {
-    id: 'hamada', name: 'Uncle Hamada', short: 'Hamada', nick: 'The Pharaoh of the Penalty Box', country: 'Egypt', flag: '🇪🇬',
+    id: 'hamada', style: 'realistic', name: 'Uncle Hamada', short: 'Hamada', nick: 'The Pharaoh of the Penalty Box', country: 'Egypt', flag: '🇪🇬',
     team: 'Nile Crocodiles', color: '#c8102e', alt: '#5e0715', color2: '#f2c14e', skin: '#a8714a',
     speed: 0.88, power: 1.22, tackle: 1.35, size: 1.3,
     superType: 'sky', superName: 'PYRAMID PUNT', sidekickHat: 'fez',
@@ -49,7 +49,7 @@ const CAPTAINS = [
     quips: ['YALLA!', 'HABIBI, NO!', 'MASHALLAH!', 'FROM THE TOP OF THE PYRAMID!'],
   },
   {
-    id: 'wahala', name: 'Doctor Wahala', short: 'Dr Wahala', nick: 'Professor of Trouble', country: 'Cameroon', flag: '🇨🇲',
+    id: 'wahala', style: 'voxel', name: 'Doctor Wahala', short: 'Dr Wahala', nick: 'Professor of Trouble', country: 'Cameroon', flag: '🇨🇲',
     team: 'Wahala Labs United', color: '#5cb85c', alt: '#245724', color2: '#ffe14d', skin: '#4f3220',
     speed: 1.02, power: 1.05, tackle: 0.95, size: 1.0,
     superType: 'teleport', superName: 'WAHALA WARP', sidekickHat: 'goggles',
@@ -59,7 +59,7 @@ const CAPTAINS = [
     quips: ['NO WAHALA!', 'FOR SCIENCE!', 'EUREKA!', 'IT IS WORKING!'],
   },
   {
-    id: 'ataya', name: 'Madame Fatou Ataya', short: 'Madame Fatou', nick: 'Grand Mistress of Tea', country: 'Senegal', flag: '🇸🇳',
+    id: 'ataya', style: 'lowpoly', name: 'Madame Fatou Ataya', short: 'Madame Fatou', nick: 'Grand Mistress of Tea', country: 'Senegal', flag: '🇸🇳',
     team: 'Teranga Tea Party', color: '#00853f', alt: '#7ddc9a', color2: '#e31b23', skin: '#3d2516',
     speed: 1.0, power: 1.12, tackle: 1.0, size: 1.05,
     superType: 'curve', superName: 'ATAYA TWISTER', sidekickHat: 'kufi',
@@ -69,7 +69,7 @@ const CAPTAINS = [
     quips: ['TERANGA!', 'MORE TEA?', 'SO ELEGANT!', 'NA NGA DEF?'],
   },
   {
-    id: 'sipho', name: 'Sipho Vuvuzela', short: 'Sipho', nick: 'The Amapiano Maestro', country: 'South Africa', flag: '🇿🇦',
+    id: 'sipho', style: 'comic', name: 'Sipho Vuvuzela', short: 'Sipho', nick: 'The Amapiano Maestro', country: 'South Africa', flag: '🇿🇦',
     team: 'Soweto Groove Machine', color: '#ff7a00', alt: '#8a3d00', color2: '#1d3fbb', skin: '#5e3b26',
     speed: 1.08, power: 1.0, tackle: 0.95, size: 1.0,
     superType: 'dance', superName: 'AMAPIANO BLAST', sidekickHat: 'bucket',
@@ -79,7 +79,7 @@ const CAPTAINS = [
     quips: ['EISH!', 'SHARP SHARP!', 'HAYIBO!', 'FEEL THE LOG DRUM!'],
   },
   {
-    id: 'juma', name: 'Ranger Juma', short: 'Juma', nick: 'Lord of the Serengeti', country: 'Tanzania', flag: '🇹🇿',
+    id: 'juma', style: 'paper', name: 'Ranger Juma', short: 'Juma', nick: 'Lord of the Serengeti', country: 'Tanzania', flag: '🇹🇿',
     team: 'Serengeti Stampede', color: '#1eb53a', alt: '#00a3dd', color2: '#fcd116', skin: '#3f2618',
     speed: 0.95, power: 1.2, tackle: 1.18, size: 1.12,
     superType: 'cannon', superName: 'KILIMANJARO CANNON', sidekickHat: 'safari',
@@ -89,7 +89,7 @@ const CAPTAINS = [
     quips: ['HAKUNA MATATA!', 'TWENDE!', 'POA KABISA!', 'MAMBO!'],
   },
   {
-    id: 'amara', name: 'Little Amara Afropuff', short: 'Amara', nick: 'The Puff Princess of Kampala', country: 'Uganda', flag: '🇺🇬',
+    id: 'amara', style: 'chibi', name: 'Little Amara Afropuff', short: 'Amara', nick: 'The Puff Princess of Kampala', country: 'Uganda', flag: '🇺🇬',
     team: 'Kampala Kids XI', color: '#f7a24b', alt: '#8a4a12', color2: '#3f5e96', skin: '#8d5236',
     speed: 1.1, power: 0.9, tackle: 0.9, size: 0.86,
     superType: 'sky', superName: 'PUFF PUFF PARACHUTE', sidekickHat: 'puffs', art: 'art/amara.webp',
@@ -99,7 +99,7 @@ const CAPTAINS = [
     quips: ['MY PUFFS!', 'NOT FAIR!', 'I TOLD YOU!', 'BOING BOING!'],
   },
   {
-    id: 'tendai', name: "Tendai 'Turbo' Moyo", short: 'Tendai', nick: 'Late for School Again', country: 'Zimbabwe', flag: '🇿🇼',
+    id: 'tendai', style: 'pixel', name: "Tendai 'Turbo' Moyo", short: 'Tendai', nick: 'Late for School Again', country: 'Zimbabwe', flag: '🇿🇼',
     team: 'Bulawayo Bolts', color: '#1f6fe0', alt: '#0b2f66', color2: '#5f7a3a', skin: '#6b3d25',
     speed: 1.22, power: 0.92, tackle: 0.95, size: 0.86,
     superType: 'zigzag', superName: 'HOME TIME HURRICANE', sidekickHat: 'afro', art: 'art/tendai.webp',

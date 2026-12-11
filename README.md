@@ -6,11 +6,11 @@ Monate Cup is a chaotic, arcade-style football game for 1–6 players that runs 
 
 - **Teams:** 4 outfield players plus a goalkeeper, led by larger-than-life captains from across Africa.
 - **View:** a low, side-on broadcast camera.
-- **Characters:** chunky Roblox-style avatars built from shaded 3D blocks that turn to face where they run.
+- **Characters:** every team is drawn in its own 3D style (blocky, anime, claymation, realistic, voxel, low-poly, comic book, papercraft, chibi and retro pixel), and the players turn to face where they run. The animals are light 2D anime-style sprites. See [Team art styles](#team-art-styles).
 - **Almost no assets:** everything in play is drawn and synthesized in code, including the amapiano soundtrack (log drums, shakers and jazzy piano chords), the vuvuzelas and the players' voices. The only images are two small menu portraits (Amara and Tendai, in `art/`), fetched the first time their menu is shown.
 - **Players talk back:** they yelp "EISH!", "CHAI!" and "HAIBO!" when flattened, shout "E DON ENTER!" and ululate after goals, and sulk "WAHALA..." when they lose. Tackles thump, the net swishes and rattles, keeper gloves smack and the crowd goes "OOOH" at the woodwork.
 - **No build step to play:** just open the page. The published site is bundled and minified automatically.
-- **Built for slow connections and old phones:** about 190 KB on the first visit, then it **plays fully offline** and adjusts its graphics to the device. See [Slow connections and slow devices](#slow-connections-and-slow-devices).
+- **Built for slow connections and old phones:** about 200 KB on the first visit, then it **plays fully offline** and adjusts its graphics to the device. See [Slow connections and slow devices](#slow-connections-and-slow-devices).
 
 **Play online:** https://dgtechbuilder.github.io/funnyfootballgame/
 
@@ -68,7 +68,7 @@ Monate Cup is meant to work for players with a weak or patchy connection and a m
 
 ### Loading and offline play
 
-- **One trip for the code:** the build joins the 15 game scripts into one minified file (512 KB of source becomes about 121 KB gzipped). The first visit is about 190 KB in 8 requests, all from the game's own site, with no third-party domains to look up.
+- **One trip for the code:** the build joins the 16 game scripts into one minified file (549 KB of source becomes about 129 KB gzipped). The first visit is about 198 KB in 8 requests, all from the game's own site, with no third-party domains to look up.
 - **Fonts are self-hosted:** no Google Fonts round trips. If they are slow, the game starts with a system font and swaps them in when they arrive.
 - **A loading screen straight away:** it is plain HTML in the page, so it shows before the game script arrives. After 4 seconds it explains the wait, and if the download fails it says so and offers **Try again**.
 - **Plays offline after the first visit:** a service worker (`sw.js`) stores everything the game needs on the device. Later launches start from the device without touching the network, including in airplane mode. The game can also be installed to the home screen (it has a web app manifest).
@@ -274,7 +274,7 @@ The CPU uses everything above: powers, items, dodges, super strikes and hyper st
 
 With **Stadium Hazards** on, the pitch gets busier as the match goes on.
 
-**Walking animals.** These are blocky Roblox-style animals with proper walk cycles. They're solid, so players bump into them and the ball bounces off. Each one does something to the game:
+**Walking animals.** These are 2D anime-style animals (clean ink outlines, one cel-shade tone, big sparkly eyes that blink, and a blush) with proper walk cycles. They're solid, so players bump into them and the ball bounces off. Each one does something to the game:
 
 | Animal | Where | What it does |
 |---|---|---|
@@ -285,7 +285,7 @@ With **Stadium Hazards** on, the pitch gets busier as the match goes on.
 | 🐐 Goat | Every stadium | Charges and headbutts the nearest player. |
 | 🐧 Penguins | Kilimanjaro | Belly-slide across the pitch in a group, scattering players. |
 
-A hard shot that hits an animal can knock a **? crate** loose. Juma's Stampede power uses the same blocky zebras and wildebeest.
+A hard shot that hits an animal can knock a **? crate** loose. Juma's Stampede power uses the same anime zebras and wildebeest.
 
 **Random events.** One pops up every 11–17 seconds.
 
@@ -317,6 +317,25 @@ These all sit on top of each stadium's own hazards: lightning, power cuts, meteo
 ## Characters
 
 **👥 CHARACTERS** on the title screen shows every captain: country, team, backstory, stats, super strike, signature and squad powers, squad names and catchphrases.
+
+### Team art styles
+
+Each team plays in its own 3D look, worn by the captain, the squad and the keeper. The style is shown on a purple tag on the captain screen and in the Characters gallery.
+
+| Team | Captain | Style |
+|---|---|---|
+| Danfo Demolition FC | Dayo | **Blocky:** chunky Roblox-style blocks |
+| Rift Valley Rockets | Kip | **Anime:** spiky hair, big shiny eyes, cel shading |
+| Black Star Bandits | Auntie Ama | **Claymation:** squishy, glossy plasticine |
+| Nile Crocodiles | Hamada | **Realistic:** life-like proportions and soft light |
+| Wahala Labs United | Dr Wahala | **Voxel:** Minecraft-style cubes and pixel faces |
+| Teranga Tea Party | Madame Fatou | **Low-poly:** sharp faceted polygons |
+| Soweto Groove Machine | Sipho | **Comic book:** thick ink lines and halftone dots |
+| Serengeti Stampede | Juma | **Papercraft:** cut-out paper with a white edge |
+| Kampala Kids XI | Amara | **Chibi:** huge heads, tiny bodies, blushing cheeks |
+| Bulawayo Bolts | Tendai | **Retro pixel:** a chunky 16-bit sprite |
+
+To change a team's style, set `style` on its captain in `js/data.js` (the names are the keys of `CHAR_STYLES` in `js/styles.js`). Fan-suggested captains use the blocky style.
 
 **💡 Suggest a character:** a form for a new captain (name and country, plus nickname, team, backstory, power idea, super strike name, catchphrase, look, kit colour and skin tone). Saved suggestions appear in the gallery with their own blocky portrait. **Send** opens a pre-filled GitHub issue on this repository (needs a free GitHub account); **Copy** puts the text on the clipboard instead.
 
@@ -417,8 +436,9 @@ Names: `dodge`, `charge`, `immobilize`, `offBall`, `hyper`, `gear`, `chaos`, `ke
 | `js/audio.js` | WebAudio sound effects (body hits, net, glove catches, post clangs, crowd), vuvuzelas and the amapiano music sequencer (log-drum bass, swung shakers, Rhodes chords, pad, flute lead) |
 | `js/voice.js` | Player voices: a formant speech synth that sings the speech-bubble words with tonal melodies, rolled R's and ululation, plus optional African-English text-to-speech |
 | `js/input.js` | Keyboard, mouse, touch and gamepads: controller-family detection, player slots, raw button layouts, D-pads that report as one "hat" axis, custom remaps, per-action key and button remapping, rumble |
-| `js/creatures.js` | Blocky Roblox-style animals (elephant, giraffe, zebra, camel, goat, penguin, wildebeest) and pitch NPCs, built from the same 3D blocks as the players |
+| `js/creatures.js` | 2D anime-style animals (elephant, giraffe, zebra, camel, goat, penguin, wildebeest) with walk cycles, and the pitch NPCs |
 | `js/draw.js` | Drawing helpers, the ball, and the blocky Roblox-style characters (flat-shaded 3D boxes that turn with the player) |
+| `js/styles.js` | The team art styles: a light 3D rig (hips, knees, feet, shoulders, elbows, hands) projected with the camera, and how each style paints limbs, torso and head |
 | `js/game.js` | Match simulation: physics, AI, keepers, tackles, dodges, shots, super and hyper strikes, powers, items, hazards, gear |
 | `js/chaos.js` | Animal behaviours and the random obstacle and helper events, tied into power-ups |
 | `js/render.js` | Perspective camera, stadiums, crowd, pitch, entities, effects, meters and HUD |

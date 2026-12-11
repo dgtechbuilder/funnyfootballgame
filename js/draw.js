@@ -204,7 +204,8 @@ function drawMouth(c, P, fx, fy, expr, oy = 0) {
 // Rounded-block head shared by every character (a softened Roblox-style head)
 const HEAD_W = 30, HEAD_H = 27, HEAD_R = 10;
 function headPath(c, grow = 0) { rrect(c, -HEAD_W / 2 - grow, -HEAD_H / 2 - grow, HEAD_W + grow * 2, HEAD_H + grow * 2, HEAD_R + grow); }
-function hairCap(c, col, depth) { c.fillStyle = col; rrect(c, -HEAD_W / 2 - 1, -HEAD_H / 2 - 2, HEAD_W + 2, depth + 2, HEAD_R); c.fill(); }
+let _noHairCap = false; // anime-style heads keep their own spiky hair instead of a flat cap
+function hairCap(c, col, depth) { if (_noHairCap) return; c.fillStyle = col; rrect(c, -HEAD_W / 2 - 1, -HEAD_H / 2 - 2, HEAD_W + 2, depth + 2, HEAD_R); c.fill(); }
 // Each look: behind(c,P,fx,fy,back,t) drawn before head; front(...) after head & face.
 const LOOKS = {
   dayo: { // Lagos danfo driver: flat cap, dark shades, conductor's towel
@@ -566,6 +567,8 @@ function rbHead(c, skin) {
 }
 
 function drawCharacter(c, o, x, y, s) {
+  const st = CHAR_STYLES[o.style] || null;
+  if (st && st.pixel) { drawPixelCharacter(c, o, x, y, s); return; }
   const look = o.role === 'captain' ? LOOKS[o.look] : null;
   const keeper = o.role === 'keeper';
   const fx = Math.cos(o.face), fy = Math.sin(o.face);
@@ -609,6 +612,22 @@ function drawCharacter(c, o, x, y, s) {
     : [[0.56, skin], [1, bodyCol]];
   const legSegs = [[0.24, shoe], [0.55, sock], [1, shorts]];
 
+  // arm poses are shared by every style: pitch (swing) and roll (splay)
+  const armPose = sd => {
+    if (o.ears) return [sd * 2.75, 0];                                   // hands over the ears
+    if (o.dance) return [sd * 0.3, 1.6 + Math.sin(t * 9 + (sd > 0 ? 0 : Math.PI)) * 1.3];
+    if (o.stretch) return [sd * (1.45 + Math.sin(t * 20) * 0.08), 0];    // stretchy keeper arms, out wide
+    if (o.armsUp) return [sd * 0.38, Math.PI - 0.3 + Math.sin(t * 12 + sd) * 0.18];
+    return [sd * 0.07, -sd * Math.sin(ph) * 0.8 * run];
+  };
+  if (st && st.rig) {
+    if (st.paper) { const m = c.getTransform(); _stShadow = Math.max(1, Math.hypot(m.a, m.b) * 1.6); }
+    drawStyledFigure(c, o, st, { sa, ca, bob, ph, run, t, keeper, look, P, back, vfx, fy, skin, bodyCol, shorts, sock, shoe, armPose });
+    drawIceShell(c, o);
+    c.restore();
+    return;
+  }
+
   // ---- proportions (Roblox-ish: legs and torso about equal, legs half the torso wide)
   const HIP = 17, SH = 36;
   const tw = 20 * bw, hw = tw / 2;
@@ -629,14 +648,7 @@ function drawCharacter(c, o, x, y, s) {
     rbBlock(c, sd * legX, 0, HIP + bob, -legW / 2, legW / 2, -4.5, 4.5, -HIP, 1, 0, p, legSegs, RB_NOTOP);
   }
 
-  // ---- arms: pitch (swing) and roll (splay)
-  const armPose = sd => {
-    if (o.ears) return [sd * 2.75, 0];                                   // hands over the ears
-    if (o.dance) return [sd * 0.3, 1.6 + Math.sin(t * 9 + (sd > 0 ? 0 : Math.PI)) * 1.3];
-    if (o.stretch) return [sd * (1.45 + Math.sin(t * 20) * 0.08), 0];    // stretchy keeper arms, out wide
-    if (o.armsUp) return [sd * 0.38, Math.PI - 0.3 + Math.sin(t * 12 + sd) * 0.18];
-    return [sd * 0.07, -sd * Math.sin(ph) * 0.8 * run];
-  };
+  // ---- arms
   const armLen = o.stretch ? 70 : 19.5;
   const stretchSegs = o.stretch ? (keeper ? [[0.13, P('#ffffff')], [1, bodyCol]] : [[0.85, skin], [1, bodyCol]]) : armSegs;
   const drawArm = sd => {
@@ -697,13 +709,14 @@ function drawCharacter(c, o, x, y, s) {
   }
   c.restore();
   if (raised) drawArm(nearSide);
-
-  if (o.tint === 'ice') {
-    c.fillStyle = 'rgba(170,230,255,0.45)'; rrect(c, -24, -72, 48, 74, 6); c.fill();
-    c.strokeStyle = 'rgba(255,255,255,0.9)'; c.lineWidth = 2; c.stroke();
-    c.fillStyle = 'rgba(255,255,255,0.6)'; c.fillRect(-18, -66, 5, 30); c.fillRect(-10, -66, 3, 14);
-  }
+  drawIceShell(c, o);
   c.restore();
+}
+function drawIceShell(c, o) {
+  if (o.tint !== 'ice') return;
+  c.fillStyle = 'rgba(170,230,255,0.45)'; rrect(c, -24, -72, 48, 74, 6); c.fill();
+  c.strokeStyle = 'rgba(255,255,255,0.9)'; c.lineWidth = 2; c.stroke();
+  c.fillStyle = 'rgba(255,255,255,0.6)'; c.fillRect(-18, -66, 5, 30); c.fillRect(-10, -66, 3, 14);
 }
 
 // ============================================================================
@@ -789,6 +802,6 @@ function drawBall(c, x, y, r, rot, style = 'normal', t = 0) {
 function portraitDesc(cap, role = 'captain', kit = null, t = 0, opts = {}) {
   return Object.assign({
     look: cap.id, role, kit: kit || cap.color, kit2: cap.color2, skin: role === 'captain' ? cap.skin : SKINS[cap.id.length % SKINS.length],
-    hat: cap.sidekickHat, face: 0.35, anim: t, moving: 0, expr: 'happy', tint: null,
+    hat: cap.sidekickHat, style: cap.style, face: 0.35, anim: t, moving: 0, expr: 'happy', tint: null,
   }, opts);
 }
