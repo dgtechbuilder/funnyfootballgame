@@ -1087,11 +1087,15 @@ const App = {
     const K = this.compact();
     text(c, 'PAUSED', W / 2, K ? 36 * u : H * 0.22, (K ? 50 : 80) * u, '#ffe066', 'center', '#000', 10 * u);
     text(c, 'The players are using this time to buy suya.', W / 2, K ? 72 * u : H * 0.22 + 56 * u, (K ? 14 : 18) * u, '#fff', 'center', '#000', 3);
-    const items = this.pauseItems(), w = K ? 380 * u : 360 * u, h = K ? 50 * u : 50 * u, gap = K ? 8 * u : 12 * u;
-    const y0 = K ? Math.max(92 * u, (H - items.length * (h + gap)) / 2 + 30 * u) : H * 0.4;
+    const items = this.pauseItems(), w = K ? 380 * u : 360 * u;
+    let h = 50 * u, gap = K ? 8 * u : 12 * u;
+    // squeeze the rows when the list (cup mode, the coach's SKIP) would run into the sound buttons
+    const top = K ? 92 * u : H * 0.22 + 78 * u, bottom = K ? H - 26 * u : H - 104 * u, need = items.length * (h + gap);
+    if (need > bottom - top) { const k = (bottom - top) / need; h *= k; gap *= k; }
+    const y0 = K ? Math.max(top, (H - items.length * (h + gap)) / 2 + 30 * u) : Math.min(H * 0.4, bottom - items.length * (h + gap));
     items.forEach(([s, fn], i) => {
       const y = y0 + i * (h + gap);
-      this.button(c, W / 2 - w / 2, y, w, h, s, () => { SFX.uiConfirm(); fn(); }, { sel: i === this.pauseSel, size: 22 * u, hover: () => { this.pauseSel = i; } });
+      this.button(c, W / 2 - w / 2, y, w, h, s, () => { SFX.uiConfirm(); fn(); }, { sel: i === this.pauseSel, size: Math.min(22 * u, h * 0.46), hover: () => { this.pauseSel = i; } });
     });
     if (K) { this.soundPair(c, W - 114 * u, 8 * u); this.gfxButton(c, W - 210 * u, 8 * u, 90 * u, 36 * u, 13 * u); }
     else { this.soundPair(c, W / 2 - 53 * u, H - 92 * u); this.gfxButton(c, W / 2 + 65 * u, H - 92 * u, 120 * u, 36 * u, 14 * u); }
