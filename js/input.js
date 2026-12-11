@@ -329,7 +329,9 @@ const Input = {
   glyph(id, btn) { const d = this.devices[id]; return d && d.kind === 'pad' ? PAD_FAMILIES[d.family].g[btn] : null; },
   rumbleOn: true,
   rumble(id, ms = 150, strong = 0.5, weak = 0.5) {
-    if (!this.rumbleOn || !id || !id.startsWith('pad')) return;
+    if (!this.rumbleOn || !id) return;
+    if (id === 'touch') { this.buzz(ms, Math.max(strong, weak)); return; }
+    if (!id.startsWith('pad')) return;
     const gp = this.padFor(id);
     if (!gp) return;
     try {
@@ -337,7 +339,21 @@ const Input = {
       else if (gp.hapticActuators && gp.hapticActuators[0]) gp.hapticActuators[0].pulse(Math.max(strong, weak), ms);
     } catch (e) { /* rumble unsupported */ }
   },
-  rumbleAll(ms, s, w) { for (const id of this.order) if (this.devices[id].kind === 'pad' && this.devices[id].connected) this.rumble(id, ms, s, w); },
+  rumbleAll(ms, s, w) {
+    for (const id of this.order) if (this.devices[id].kind === 'pad' && this.devices[id].connected) this.rumble(id, ms, s, w);
+    if (Touch.active) this.rumble('touch', ms, s, w);
+  },
+  // Phones: a short buzz from the vibration motor (Android browsers; iPhones ignore it). Kept short and
+  // spaced out so a scramble in the box doesn't turn into one long buzz.
+  buzzUntil: 0,
+  buzz(ms, k = 0.5) {
+    if (!Touch.active || typeof navigator === 'undefined' || typeof navigator.vibrate !== 'function') return;
+    const now = performance.now();
+    if (now < this.buzzUntil) return;
+    const d = Math.round(clamp(ms, 20, 400) * (0.35 + 0.4 * k));
+    this.buzzUntil = now + d + 60;
+    try { navigator.vibrate(d); } catch (e) { /* vibration blocked */ }
+  },
   onConnect: null,
   rawPads() { try { return navigator.getGamepads ? Array.from(navigator.getGamepads()) : []; } catch (e) { return []; } },
   // Map browser gamepads onto our 4 player slots. Browsers can hand out any index (virtual devices,

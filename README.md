@@ -160,7 +160,7 @@ The game recognises each controller family and shows its own button labels:
 
 - **Live test:** every button, the stick, and the raw button and axis numbers exactly as the browser reports them. If nothing appears there, the browser can't see the controller.
 - **REMAP:** an 11-step wizard that works for any controller. You can also hold any button on the controller for 2 seconds to start it. Remaps are saved in your browser for that controller.
-- **RUMBLE:** test vibration. Rumble on tackles, shots, goals and super strikes can be switched off in Match Rules.
+- **RUMBLE:** test vibration. Rumble on tackles, shots, goals and super strikes can be switched off in Match Rules (**Rumble / Phone Buzz**). On Android phones the same moments give a short buzz; iPhones don't allow it.
 
 ---
 
@@ -333,7 +333,7 @@ These all sit on top of each stadium's own hazards: lightning, power cuts, meteo
 | Golden goal on a draw | On / off |
 | Commentator voice | Off / on (uses the browser's text-to-speech, preferring a Nigerian, South African, Kenyan, Ghanaian or Tanzanian English voice when the device has one) |
 | Player voices | On (built-in synth voices with tonal, sing-song African intonation) / Accent (the device's African-English text-to-speech voices, e.g. in Edge on Windows; falls back to the synth) / Off |
-| Controller rumble | On / off |
+| Rumble / phone buzz | On / off (controllers, and Android phones in touch play) |
 | Left / right team gear | No Gear, Heavy Boots, Feather Sandals, Shin Armour, Lucky Socks |
 
 **Gear** raises some stats and lowers others for a team's outfield players (not the keeper):
