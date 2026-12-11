@@ -85,9 +85,8 @@ function styleSeg(c, st, x0, y0, r0, x1, y1, r1, bands) {
   // outline pass: the whole limb a little fatter, in the outline colour
   if (st.outline) {
     const o = st.ol;
-    if (st.paper) { c.shadowColor = 'rgba(0,0,0,0.28)'; c.shadowOffsetX = _stShadow; c.shadowOffsetY = _stShadow; }
+    if (st.paper) { c.beginPath(); capsulePath(c, x0 + 1.3, y0 + 1.3, r0 + o, x1 + 1.3, y1 + 1.3, r1 + o); c.fillStyle = 'rgba(0,0,0,0.25)'; c.fill(); }
     c.beginPath(); capsulePath(c, x0, y0, r0 + o, x1, y1, r1 + o); c.fillStyle = st.outline; c.fill();
-    if (st.paper) { c.shadowColor = 'rgba(0,0,0,0)'; c.shadowOffsetX = c.shadowOffsetY = 0; }
   }
   // colour bands: each band is its own capsule piece; the last one keeps the round end
   let lo = 0;
@@ -106,6 +105,7 @@ function styleSeg(c, st, x0, y0, r0, x1, y1, r1, bands) {
     c.beginPath(); capsulePath(c, x0 + nx * r0 * 0.55, y0 + ny * r0 * 0.55, r0 * k, x1 + nx * r1 * 0.55, y1 + ny * r1 * 0.55, r1 * k);
     c.fillStyle = st.shade === 'halftone' ? halftonePattern(c) : st.shade === 'soft' ? 'rgba(20,10,30,0.2)' : 'rgba(40,20,70,0.26)'; c.fill();
   }
+  if (_stLod) return;
   if (st.shade === 'soft' || st.shade === 'clay') {
     c.beginPath(); capsulePath(c, x0 - nx * r0 * 0.45, y0 - ny * r0 * 0.45, r0 * 0.28, x1 - nx * r1 * 0.45, y1 - ny * r1 * 0.45, r1 * 0.28);
     c.fillStyle = st.shade === 'clay' ? 'rgba(255,255,255,0.3)' : 'rgba(255,245,230,0.14)'; c.fill();
@@ -127,7 +127,9 @@ function rigEnd(a, f, h, L, roll, pitch) {
 }
 
 // Draw the figure. E carries what drawCharacter already worked out (palette, pose, facing).
+let _stLod = false; // small on screen: skip the finest touches nobody can see
 function drawStyledFigure(c, o, st, E) {
+  { const m = c.getTransform(); _stLod = Math.hypot(m.a, m.b) < 1.9; }
   const R = st.rig, { sa, ca, bob, ph, run, t, keeper, look, P, back, vfx, fy } = E;
   const HIP = R.hip, SH = R.sh, hw = R.tw / 2 * (look ? look.bodyW : keeper ? 1.12 : 1), hd = R.tw * 0.28;
   const belly = look && look.belly;
@@ -176,8 +178,9 @@ function drawStyledFigure(c, o, st, E) {
     styleSeg(c, st, S0[0], S0[1], armR0, E0[0], E0[1], (armR0 + armR1) / 2, [[look && look.labcoat ? 1 : 0.6, sleeve], [1, look && look.labcoat ? sleeve : E.skin]]);
     styleSeg(c, st, E0[0], E0[1], (armR0 + armR1) / 2, W[0], W[1], armR1, [[1, look && look.labcoat ? sleeve : E.skin]]);
     // hand (keepers: big white gloves)
-    const hr = armR1 * (keeper ? 1.5 : 1.15);
-    styleSeg(c, st, W[0], W[1], hr, W[0], W[1] + 0.1, hr, [[1, keeper ? P('#ffffff') : E.skin]]);
+    const hr = armR1 * (keeper ? 1.5 : 1.15), hc = keeper ? P('#ffffff') : E.skin;
+    if (st.shade === 'facet' || !st.outline) circle(c, W[0], W[1], hr, st.shade === 'facet' ? shade(hc, -0.05) : hc);
+    else circle(c, W[0], W[1], hr + st.ol * 0.5, hc, st.outline, st.ol);
   };
   drawArm(-nearSide);
 
@@ -214,9 +217,8 @@ function drawStyledTorso(c, st, o, E, wS, wW, y0, y1, bellyF) {
     tri(-wW, y1, wW, y1, shade(body, -0.1));
   } else {
     if (st.outline) {
-      if (st.paper) { c.shadowColor = 'rgba(0,0,0,0.28)'; c.shadowOffsetX = _stShadow; c.shadowOffsetY = _stShadow; }
+      if (st.paper) { c.save(); c.translate(1.3, 1.3); c.beginPath(); torsoPath(c, wS + st.ol, wW + st.ol, y0 - st.ol, y1 + st.ol, rr + st.ol); c.fillStyle = 'rgba(0,0,0,0.25)'; c.fill(); c.restore(); }
       c.beginPath(); torsoPath(c, wS + st.ol, wW + st.ol, y0 - st.ol, y1 + st.ol, rr + st.ol); c.fillStyle = st.outline; c.fill();
-      if (st.paper) { c.shadowColor = 'rgba(0,0,0,0)'; c.shadowOffsetX = c.shadowOffsetY = 0; }
     }
     c.beginPath(); torsoPath(c, wS, wW, y0, y1, rr); c.fillStyle = body; c.fill();
   }
@@ -226,16 +228,18 @@ function drawStyledTorso(c, st, o, E, wS, wW, y0, y1, bellyF) {
     ellipse(c, bx, by, wS * 0.8, h * 0.36, st.shade === 'facet' ? shade(body, 0.05) : body);
   }
   // kit details on the side facing the camera
+  // (no clip(): it is slow on phones; everything below is kept inside the torso by its own shape)
+  const side = (f, col) => { const r = rr * 0.35; c.beginPath(); c.moveTo(wS * f, y0); c.lineTo(wS - r, y0); c.lineTo(wS, y0 + r); c.lineTo(wW, y1 - r); c.lineTo(wW - r, y1); c.lineTo(wW * f, y1); c.closePath(); c.fillStyle = col; c.fill(); };
+  const band = (yy, hh) => { const t0 = (yy - y0) / h, t1 = (yy + hh - y0) / h, a = lerp(wS, wW, t0) - rr * 0.3, b = lerp(wS, wW, t1) - rr * 0.3; c.beginPath(); c.moveTo(-a, yy); c.lineTo(a, yy); c.lineTo(b, yy + hh); c.lineTo(-b, yy + hh); c.closePath(); c.fill(); };
   c.save();
-  c.beginPath(); torsoPath(c, wS, wW, y0, y1, rr); c.clip();
   if (!back) {
     const cx = sa * wS * 0.25;
-    if (keeper) { c.fillStyle = P(o.kit); c.fillRect(-wS, y0 + h * 0.34, wS * 2, 3.5); }
+    if (keeper) { c.fillStyle = P(o.kit); band(y0 + h * 0.34, 3.5); }
     else if (look && look.labcoat) {
       c.fillStyle = P(o.kit); c.fillRect(cx - 3, y0, 6, h);
     } else {
       c.fillStyle = P(o.kit2); c.beginPath(); c.moveTo(cx - 4.5, y0); c.lineTo(cx + 4.5, y0); c.lineTo(cx, y0 + 5); c.closePath(); c.fill();
-      c.fillRect(-wS, y1 - 2.6, wS * 2, 2.6);
+      band(y1 - 2.6 - rr * 0.2, 2.6);
     }
     if (look && look.towel) { c.fillStyle = P('#ffffff'); rrect(c, cx - wS * 0.8, y0 - 1, 6, 13, 2.5); c.fill(); }
     if (look && look.chain) { c.strokeStyle = P('#ffd43b'); c.lineWidth = 2; c.beginPath(); c.arc(cx, y0, 6.5, 0.25, Math.PI - 0.25); c.stroke(); }
@@ -249,19 +253,17 @@ function drawStyledTorso(c, st, o, E, wS, wW, y0, y1, bellyF) {
     c.fillText(o.number, 0, y0 + h * 0.48);
   }
   // shading over the kit
-  if (st.shade === 'cel') { c.fillStyle = 'rgba(40,20,70,0.24)'; c.fillRect(wS * 0.32, y0 - 2, wS * 2, h + 4); c.fillRect(-wS, y1 - h * 0.18, wS * 2, h); }
-  else if (st.shade === 'halftone') { c.fillStyle = halftonePattern(c); c.fillRect(wS * 0.2, y0 - 2, wS * 2, h + 4); }
-  else if (st.shade === 'soft' && !Perf.q.glow) { c.fillStyle = 'rgba(10,5,20,0.25)'; c.fillRect(wS * 0.3, y0, wS, h); }
+  if (st.shade === 'cel') { side(0.32, 'rgba(40,20,70,0.24)'); c.fillStyle = 'rgba(40,20,70,0.24)'; band(y1 - h * 0.18, h * 0.18 - rr * 0.3); }
+  else if (st.shade === 'halftone') side(0.2, halftonePattern(c));
   else if (st.shade === 'soft') {
-    const g = c.createLinearGradient(-wS, 0, wS, 0);
-    g.addColorStop(0, 'rgba(255,245,230,0.16)'); g.addColorStop(0.45, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(10,5,20,0.32)');
-    c.fillStyle = g; c.fillRect(-wS, y0, wS * 2, h);
+    side(0.3, 'rgba(10,5,20,0.24)');
+    c.fillStyle = 'rgba(255,245,230,0.12)'; c.beginPath(); c.moveTo(-wS + rr * 0.3, y0 + 1); c.lineTo(-wS * 0.35, y0 + 1); c.lineTo(-wW * 0.35, y1 - 1); c.lineTo(-wW + rr * 0.3, y1 - 1); c.closePath(); c.fill();
     c.strokeStyle = 'rgba(0,0,0,0.12)'; c.lineWidth = 0.8; // shirt folds
     c.beginPath(); c.moveTo(-wS * 0.5, y1 - 1); c.quadraticCurveTo(-wS * 0.2, y0 + h * 0.55, wS * 0.1, y0 + h * 0.35); c.moveTo(wS * 0.55, y1 - 1); c.quadraticCurveTo(wS * 0.35, y0 + h * 0.6, wS * 0.5, y0 + h * 0.3); c.stroke();
   } else if (st.shade === 'clay') {
     ellipse(c, -wS * 0.45, y0 + h * 0.3, wS * 0.28, h * 0.18, 'rgba(255,255,255,0.3)');
     circle(c, -wS * 0.5, y0 + h * 0.25, Math.max(1, wS * 0.1), 'rgba(255,255,255,0.6)');
-    c.fillStyle = 'rgba(30,10,0,0.16)'; c.fillRect(wS * 0.45, y0, wS, h);
+    side(0.45, 'rgba(30,10,0,0.16)');
   }
   c.restore();
 }
@@ -280,6 +282,7 @@ function drawStyledEyes(c, st, E, o, fx, fy) {
       ellipse(c, x + fx * 0.9, ey + 0.8, 3 * big, 4.3 * big, iris);
       ellipse(c, x + fx * 0.9, ey + 1.2, 1.6 * big, 2.4 * big, '#120a1e');
       circle(c, x + fx * 0.9 - 1.3, ey - 1.6, 1.3, '#ffffff');
+      if (_stLod) continue;
       circle(c, x + fx * 0.9 + 1.1, ey + 2.4, 0.6, '#ffffff');
       c.strokeStyle = '#1a1020'; c.lineWidth = 1.6; c.beginPath(); c.moveTo(x - 4.6, ey - 4.6); c.quadraticCurveTo(x, ey - 6.8, x + 4.6, ey - 4.8); c.stroke();
     }
@@ -390,21 +393,20 @@ function styledHeadShape(c, st, skin) {
     return;
   }
   if (ol) {
-    if (st.paper) { c.shadowColor = 'rgba(0,0,0,0.28)'; c.shadowOffsetX = _stShadow; c.shadowOffsetY = _stShadow; }
-    c.save(); c.lineWidth = st.ol * 2; c.strokeStyle = ol; path(); c.stroke(); c.restore();
-    if (st.paper) { c.shadowColor = 'rgba(0,0,0,0)'; c.shadowOffsetX = c.shadowOffsetY = 0; }
+    if (st.paper) { c.save(); c.translate(1.3, 1.3); c.lineWidth = st.ol * 2; c.strokeStyle = c.fillStyle = 'rgba(0,0,0,0.25)'; path(); c.fill(); c.stroke(); c.restore(); }
+    c.lineWidth = st.ol * 2; c.strokeStyle = ol; path(); c.stroke();
   }
   path();
-  if (st.shade === 'soft' && Perf.q.glow) {
-    const g = c.createRadialGradient(-4, -5, 2, 0, 0, 17);
-    g.addColorStop(0, shade(skin, 0.16)); g.addColorStop(0.65, skin); g.addColorStop(1, shade(skin, -0.32));
-    c.fillStyle = g; c.fill();
+  if (st.shade === 'soft') {
+    c.fillStyle = shade(skin, -0.22); c.fill();                                   // shaded rim
+    ellipse(c, -1.2, -1.2, 11.6, 13.4, skin);                                      // lit face
+    ellipse(c, -4, -6, 5.5, 4.5, shade(skin, 0.1));                                // forehead light
     ellipse(c, 13, 1, 2.2, 3.6, shade(skin, -0.12)); ellipse(c, -13, 1, 2.2, 3.6, shade(skin, -0.05)); // ears
     return;
   }
   c.fillStyle = skin; c.fill();
-  if (st.shade === 'cel') { c.save(); path(); c.clip(); c.fillStyle = 'rgba(40,20,70,0.22)'; c.beginPath(); c.ellipse(9, 4, 11, 16, 0.2, 0, TAU); c.fill(); c.restore(); }
-  else if (st.shade === 'halftone') { c.save(); path(); c.clip(); c.fillStyle = halftonePattern(c); c.fillRect(4, -16, 14, 32); c.restore(); }
+  if (st.shade === 'cel') { c.fillStyle = 'rgba(40,20,70,0.22)'; c.beginPath(); c.ellipse(8, 3, 6, 10, 0.15, 0, TAU); c.fill(); }
+  else if (st.shade === 'halftone') { c.fillStyle = halftonePattern(c); c.beginPath(); c.ellipse(8.5, 1, 6, 11, 0.1, 0, TAU); c.fill(); }
   else if (st.shade === 'clay') { ellipse(c, -6, -8, 6, 3.6, 'rgba(255,255,255,0.32)'); circle(c, -7.5, -9, 1.6, 'rgba(255,255,255,0.7)'); }
 }
 
@@ -462,13 +464,16 @@ function drawVoxelFigure(c, o, st, E, hw) {
     const amt = _rbShade[3];
     c.save(); rbFaceSpace(c, 6, 7, 2, 8, 8);
     const pal = { h: rbShadeCol(hair, amt), s: null, w: '#ffffff', e: o.expr === 'hurt' ? '#c0392b' : '#3b2a6b', m: rbShadeCol('#5a1a1a', amt), d: rbShadeCol(shade(E.skin, -0.2), amt) };
-    for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) {
-      let ch = VOX_FACE[y][x];
-      if (o.expr === 'happy' && y === 6 && (x === 2 || x === 5)) ch = 'm';
-      if (o.expr === 'happy' && y === 4 && (ch === 'w')) ch = 's';
-      if (look && look.hideEyes && y === 4 && x > 0 && x < 7) ch = 'h';
-      const col = pal[ch]; if (!col) continue;
-      c.fillStyle = col; c.fillRect(x, y, 1.04, 1.04);
+    for (const want of 'hwemd') {               // one fill per colour, not 64 little ones
+      c.beginPath(); let any = false;
+      for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) {
+        let ch = VOX_FACE[y][x];
+        if (o.expr === 'happy' && y === 6 && (x === 2 || x === 5)) ch = 'm';
+        if (o.expr === 'happy' && y === 4 && (ch === 'w')) ch = 's';
+        if (look && look.hideEyes && y === 4 && x > 0 && x < 7) ch = 'h';
+        if (ch === want) { c.rect(x, y, 1.04, 1.04); any = true; }
+      }
+      if (any) { c.fillStyle = pal[want]; c.fill(); }
     }
     c.restore();
   }
@@ -487,7 +492,7 @@ function drawVoxelFigure(c, o, st, E, hw) {
 const _pixSprite = { cv: null, c: null };
 const PIX_UNIT = 2.4;                            // character units per sprite pixel
 function drawPixelCharacter(c, o, x, y, s) {
-  if (!_pixSprite.cv) { _pixSprite.cv = document.createElement('canvas'); _pixSprite.c = _pixSprite.cv.getContext('2d'); }
+  if (!_pixSprite.cv) { _pixSprite.cv = document.createElement('canvas'); _pixSprite.c = _pixSprite.cv.getContext('2d', { willReadFrequently: true }); }
   const W = 120, Hu = 150, top = 120;           // sprite box in character units: x -60..60, y -120..30
   const pw = Math.ceil(W / PIX_UNIT), ph = Math.ceil(Hu / PIX_UNIT);
   const cv = _pixSprite.cv, q = _pixSprite.c;
@@ -495,6 +500,17 @@ function drawPixelCharacter(c, o, x, y, s) {
   q.setTransform(1, 0, 0, 1, 0, 0); q.clearRect(0, 0, pw, ph);
   q.setTransform(1 / PIX_UNIT, 0, 0, 1 / PIX_UNIT, pw / 2, top / PIX_UNIT);
   drawCharacter(q, Object.assign({}, o, { style: 'pixelInner' }), 0, 0, 1);
+  // hard pixel edges: every sprite pixel is either solid or empty (the soft, half-covered edge pixels are
+  // what made the sprite look blurry once blown up). The sprite is tiny and kept on the CPU, so this is cheap.
+  q.setTransform(1, 0, 0, 1, 0, 0);
+  const img = q.getImageData(0, 0, pw, ph), d = img.data;
+  for (let i = 3; i < d.length; i += 4) {
+    const a = d[i];
+    if (a === 0 || a === 255) continue;
+    if (a < 110) d[i] = 0;
+    else { const k = 255 / a; d[i - 3] = Math.min(255, d[i - 3] * k); d[i - 2] = Math.min(255, d[i - 2] * k); d[i - 1] = Math.min(255, d[i - 1] * k); d[i] = 255; }
+  }
+  q.putImageData(img, 0, 0);
   const sm = c.imageSmoothingEnabled;
   c.imageSmoothingEnabled = false;
   c.drawImage(cv, x - (W / 2) * s, y - top * s, pw * PIX_UNIT * s, ph * PIX_UNIT * s);
