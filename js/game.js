@@ -1410,7 +1410,7 @@ function aiCmd(p, dt) {
     }
     const range = (p.role === 'captain' ? 600 : 520) * (D.shootRange || 1);
     const superMood = p.role === 'captain' && inSuperRange(p) && th.d > 170 && Math.random() < dt * 1.5;
-    if (superMood || dg < range || (dg < 760 * (D.shootRange || 1) && Math.random() < dt * 0.5)) {
+    if (!D.noShots && (superMood || dg < range || (dg < 760 * (D.shootRange || 1) && Math.random() < dt * 0.5))) { // noShots: the coach's practice CPU (js/coach.js)
       cmd.shootPressed = cmd.shootDown = true;
       p.ai.wantSuper = superMood || (inSuperRange(p) && th.d > 110 && Math.random() < 0.6);
       p.ai.chargeTarget = (th.d < 130 ? rand(0.25, 0.5) : rand(0.55, 1)) * (D.power || 1);

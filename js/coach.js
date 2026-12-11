@@ -15,6 +15,8 @@ const COACH_STEPS = [
   { id: 'tackle', done: 'Strong tackle!',    tip: d => `Without the ball, tackle whoever has it: ${coachKey(d, 'tackle')}` },
   { id: 'goal',   done: "YOU'RE READY!",     tip: () => "The clock is running now. Score a goal!" },
 ];
+// the CPU while you learn: rookie, but it never shoots, barely tackles and uses no items
+const COACH_AI = Object.assign({}, DIFF.rookie, { noShots: true, tackle: 0.02, steal: 0.02, chasers: 0.8, item: 0, superAcc: 0 });
 const COACH_PRACTICE = 4; // the first four steps stop the clock; the goal is played for real
 
 function coachKey(dev, action) { return dev === 'touch' ? (TOUCH_HELP[action] || action.toUpperCase()) : actionLabel(dev, action); }
@@ -29,8 +31,8 @@ const Coach = {
     const T = m.teams.find(t => t.humans.length);
     if (!T) return null;
     const O = other(T);
-    const c = { T, dev: T.humans[0].dev, step: 0, got: {}, score0: T.score, prevHumans: [], prevPassT: 0, lastShot: null, ran: 0, last: null, t: 0, pop: 0, oppAi: null };
-    if (!O.humans.length) { c.oppAi = O.ai; O.ai = DIFF.rookie; } // the CPU goes easy while you learn
+    const c = { T, dev: T.humans[0].dev, step: 0, got: {}, score0: T.score, prevHumans: [], prevP: null, prevState: null, prevPassT: 0, lastShot: null, ran: 0, last: null, t: 0, pop: 0, oppAi: null };
+    if (!O.humans.length) { c.oppAi = O.ai; O.ai = COACH_AI; } // the CPU goes easy while you learn
     return c;
   },
   practising(c) { return c && COACH_STEPS.slice(0, COACH_PRACTICE).some(s => !c.got[s.id]); },
@@ -40,7 +42,7 @@ const Coach = {
   watch(c, dt) {
     const T = c.T, b = M.ball, dev = c.dev;
     c.t += dt; c.pop = Math.max(0, c.pop - dt);
-    if (M.phase !== 'play' && M.phase !== 'goal') return;
+    if (M.phase === 'intro' || M.phase === 'fulltime') return; // super-strike cut-scenes ('cine', 'hyper') still count
     const h = T.humans.find(x => x.dev === dev) || T.humans[0];
     const p = h && h.player;
     const d = Input.devices[h ? h.dev : dev];
@@ -54,7 +56,9 @@ const Coach = {
     c.prevPassT = b.passT || 0;
     c.prevHumans = T.players.filter(q => q.human);
     if (b.shot && b.shot !== c.lastShot && b.shot.by && b.shot.by.human && b.shot.team === T) { c.lastShot = b.shot; this.tick(c, 'shoot'); }
-    if (T.players.some(q => q.human && q.state === 'tackle')) this.tick(c, 'tackle');
+    // only a tackle the player started: switching onto a teammate who was already tackling doesn't count
+    if (p && p === c.prevP && p.state === 'tackle' && c.prevState !== 'tackle') this.tick(c, 'tackle');
+    c.prevP = p; c.prevState = p && p.state;
     if (T.score > c.score0) this.tick(c, 'goal');
   },
   tick(c, id) {
@@ -81,8 +85,12 @@ const Coach = {
   App.uMatch = function (dt) {
     if (M && M.coach === undefined) M.coach = Coach.start(M);
     const m = M, c = M && M.coach, tl = M ? M.timeLeft : 0;
+    const warmUp = c && c.oppAi && Coach.practising(c), O = c && other(c.T), os = O ? O.score : 0;
     uMatch.call(this, dt);
-    if (!c || m !== M || this.paused || this.screen !== 'match') return;
+    if (!c || m !== M) return;
+    // a CPU goal (or an own goal) while you're still learning doesn't count
+    if (warmUp && O.score > os) { O.score = os; const sc = M.lastScorer; if (sc && sc.team === O && sc.stats.goals > 0) sc.stats.goals--; this.toast('🎓 Warm-up goal. It doesn\'t count!', '#ffe066'); }
+    if (this.paused || this.screen !== 'match') return;
     if (Coach.practising(c) && M.phase === 'play' && !M.golden) M.timeLeft = Math.max(M.timeLeft, tl); // the clock waits while you learn
     Coach.watch(c, dt);
   };
@@ -103,7 +111,7 @@ const Coach = {
     const c = M && M.coach;
     if (this.screen !== 'match' || this.paused || !c || M.demo) return;
     if (Touch.active && this.H >= this.W * 1.05) return; // the rotate-your-phone screen is up
-    if (M.phase !== 'play' && M.phase !== 'goal') return;
+    if (M.phase === 'intro' || M.phase === 'fulltime') return; // super-strike cut-scenes ('cine', 'hyper') still count
     const s = Coach.current(c);
     if (!s) return;
     this.rCoach(this.c, c, s);
@@ -114,7 +122,9 @@ const Coach = {
       const u = hudU(), W = this.W;
       const n = COACH_STEPS.indexOf(s) + 1, practising = Coach.practising(c);
       const tip = s.tip(c.dev);
-      const w = Math.min(W - 24 * u, 620 * u), h = 66 * u, x = W / 2 - w / 2, y = 132 * u;
+      // sits just above the commentary ticker, clear of the scoreboard's item cards; on touch, left of the buttons like the ticker
+      const freeW = Touch.active ? VW - Touch.layout(VW, VH).w - 24 : W - 24 * u;
+      const w = Math.min(freeW, 620 * u), h = 66 * u, x = Touch.active ? 12 : W / 2 - w / 2, y = VH - h - 60 * u;
       const bob = c.pop > 0 ? Math.sin(c.pop * 20) * 3 * u : 0;
       ctx.save();
       ctx.globalAlpha = Math.min(1, c.t * 3);
