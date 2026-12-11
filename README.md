@@ -37,6 +37,10 @@ Everything can be done with the mouse, keyboard, controller or touch.
 
 The other ties are played off camera with a quick simulated score. The cup in progress is saved on the device, so you can close the game and carry on later (even offline). Cups won are counted on the **CUP MODE** button. Quitting a match from the pause menu goes back to the bracket without counting it.
 
+### First match: the coach
+
+The first real match on a device comes with a coach. A card under the scoreboard shows one tip at a time, with the buttons for the controller you're holding: run, pass, shoot, tackle, then score a goal. Until the first four are done the clock waits and the CPU plays at its easiest, so you can practise without falling behind. After that the clock runs and the CPU plays at the level you picked. **🎓 SKIP THE TIPS** in the pause menu turns the coach off. Once finished or skipped it doesn't come back on that device (it's remembered in `localStorage` as `monate-coach`).
+
 ### Play locally
 
 Open `index.html` in a modern browser. Double-clicking the file works, and so does serving the folder (for example `python3 -m http.server`).
@@ -64,7 +68,7 @@ Monate Cup is meant to work for players with a weak or patchy connection and a m
 
 ### Loading and offline play
 
-- **One trip for the code:** the build joins the 14 game scripts into one minified file (448 KB of source becomes about 108 KB gzipped). The first visit is about 175 KB in 7 requests, all from the game's own site, with no third-party domains to look up.
+- **One trip for the code:** the build joins the 15 game scripts into one minified file (448 KB of source becomes about 108 KB gzipped). The first visit is about 175 KB in 7 requests, all from the game's own site, with no third-party domains to look up.
 - **Fonts are self-hosted:** no Google Fonts round trips. If they are slow, the game starts with a system font and swaps them in when they arrive.
 - **A loading screen straight away:** it is plain HTML in the page, so it shows before the game script arrives. After 4 seconds it explains the wait, and if the download fails it says so and offers **Try again**.
 - **Plays offline after the first visit:** a service worker (`sw.js`) stores everything the game needs on the device. Later launches start from the device without touching the network, including in airplane mode. The game can also be installed to the home screen (it has a web app manifest).
@@ -421,3 +425,4 @@ Names: `dodge`, `charge`, `immobilize`, `offBall`, `hyper`, `gear`, `chaos`, `ke
 | `js/main.js` | Clickable menus, controller setup and remap wizard, pause (controls remapping and How to Play), results, and the main loop |
 | `js/characters.js` | The Characters gallery and the suggest-a-character form |
 | `js/cup.js` | Cup mode: the draw, the bracket screen, rising CPU heat per round, simulated CPU ties, and the saved cup and trophy count |
+| `js/coach.js` | The coach for a first match: one tip at a time for the player's own controller, clock paused and CPU eased while practising, Skip the tips in pause |
