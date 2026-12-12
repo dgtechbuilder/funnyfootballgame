@@ -443,6 +443,7 @@ const _rbX = new Float32Array(8), _rbY = new Float32Array(8);
 const _rbShade = new Uint8Array(6);    // last block's shade step per face: -a, +a, -f, +f, -h, +h
 const _rbV = { sa: 0, ca: 1 };
 const _rbVis = new Uint8Array(6);
+const _rbNx = new Float32Array(6), _rbNy = new Float32Array(6), _rbNh = new Float32Array(6); // face normals, for the rim light
 const RB_OUTLINE = 1, RB_NOTOP = 2;
 const RB_DARK = Array.from({ length: 11 }, (_, i) => `rgba(0,0,0,${(i * 0.045).toFixed(3)})`);
 // side faces as [bottom0, bottom1, top1, top0]; corner index = a + 2f + 4h
@@ -455,8 +456,9 @@ const RB_EDGES = [[0, 1, 2, 4], [2, 3, 3, 4], [4, 5, 2, 5], [6, 7, 3, 5], [0, 2,
 
 function rbAmt(gx, gy, h) {
   // light -> shade step: 0 = 10% lighter ... each step 4% darker
+  // (lighting looks, js/lighting.js: Key light has base 0 and range 8.5; Flat has range 0; Fill + rim fills in the dark sides)
   const lam = gx * RB_LIGHT[0] + gy * RB_LIGHT[1] + h * RB_LIGHT[2];
-  return Math.round(8.5 * (1 - Math.max(-0.2, lam)));
+  return Math.round(LIT.shadeBase + LIT.shadeRange * (1 - Math.max(-0.2, lam)));
 }
 // shaded colour lookup: rbShadeCol(col, step) == shade(col, 0.1 - step * 0.04)
 const _rbCols = new Map();
@@ -547,6 +549,22 @@ function rbBlock(c, pa, pf, ph, a0, a1, f0, f1, h0, h1, roll, pitch, segs, flags
     }
     c.strokeStyle = RB_EDGE; c.lineWidth = 1.2; c.stroke();
   }
+  if (LIT.rimW) {
+    // Fill + rim look: silhouette edges that face the back light (behind, on the right) get a bright edge
+    _rbNx[0] = -Agx; _rbNx[1] = Agx; _rbNx[2] = -Fgx; _rbNx[3] = Fgx; _rbNx[4] = -Hgx; _rbNx[5] = Hgx;
+    _rbNy[0] = -Agy; _rbNy[1] = Agy; _rbNy[2] = -Fgy; _rbNy[3] = Fgy; _rbNy[4] = -Hgy; _rbNy[5] = Hgy;
+    _rbNh[0] = -Ah; _rbNh[1] = Ah; _rbNh[2] = -Fh; _rbNh[3] = Fh; _rbNh[4] = -Hh; _rbNh[5] = Hh;
+    const R = LIT.rimDir;
+    let any = false;
+    c.beginPath();
+    for (let k = 0; k < 12; k++) {
+      const e = RB_EDGES[k], f0 = e[2], f1 = e[3];
+      if (vis[f0] === vis[f1]) continue;
+      if ((_rbNx[f0] + _rbNx[f1]) * R[0] + (_rbNy[f0] + _rbNy[f1]) * R[1] + (_rbNh[f0] + _rbNh[f1]) * R[2] < 0.3) continue;
+      c.moveTo(_rbX[e[0]], _rbY[e[0]]); c.lineTo(_rbX[e[1]], _rbY[e[1]]); any = true;
+    }
+    if (any) { c.strokeStyle = LIT.rimCol; c.lineWidth = LIT.rimW; c.lineCap = 'round'; c.stroke(); }
+  }
   return vis;
 }
 
@@ -560,10 +578,16 @@ function rbFaceSpace(c, o, u, v, w, h) {
 // Shared rounded-block head (HEAD_W x HEAD_H, see headPath), lit from the upper left.
 function rbHead(c, skin) {
   const w = HEAD_W / 2, h = HEAD_H / 2;
-  headPath(c); c.fillStyle = shade(skin, -0.22); c.fill();
+  if (LIT.flat) { headPath(c); c.fillStyle = skin; c.fill(); c.strokeStyle = RB_EDGE; c.lineWidth = 1.3; c.stroke(); return; } // Flat look: even light
+  headPath(c); c.fillStyle = shade(skin, LIT.headDark); c.fill();
   c.strokeStyle = RB_EDGE; c.lineWidth = 1.3; c.stroke();
   rrect(c, -w + 1.2, -h + 1.2, HEAD_W - 6.5, HEAD_H - 2.4, HEAD_R - 1); c.fillStyle = skin; c.fill();
   ellipse(c, -1.8, -h + 4.6, w - 4.5, 3.4, shade(skin, 0.13));
+  if (LIT.rimW) { // Fill + rim look: the back light catches the top-right of the head
+    const i = LIT.rimW / 2;
+    c.beginPath(); c.moveTo(w - HEAD_R - 3, -h + i); c.arc(w - HEAD_R, -h + HEAD_R, HEAD_R - i, -Math.PI / 2, 0); c.lineTo(w - i, h - HEAD_R);
+    c.strokeStyle = LIT.rimCol; c.lineWidth = LIT.rimW; c.lineCap = 'round'; c.stroke();
+  }
 }
 
 function drawCharacter(c, o, x, y, s) {
@@ -788,7 +812,8 @@ function drawBall(c, x, y, r, rot, style = 'normal', t = 0) {
       }
       circle(c, 0, 0, r * 0.26, '#222');
       c.restore();
-      circle(c, -r * 0.35, -r * 0.4, r * 0.25, 'rgba(255,255,255,0.8)');
+      if (!LIT.flat) circle(c, -r * 0.35, -r * 0.4, r * 0.25, 'rgba(255,255,255,0.8)'); // Flat look: no highlight
+      if (LIT.rimW) { c.beginPath(); c.arc(0, 0, r * 0.9, -0.35, 1.25); c.strokeStyle = LIT.rimCol; c.lineWidth = Math.max(1, r * 0.16); c.lineCap = 'round'; c.stroke(); }
       if (style === 'electric') {
         c.strokeStyle = '#fff35c'; c.lineWidth = 2;
         for (let i = 0; i < 3; i++) { c.beginPath(); let a = Math.random() * TAU; c.moveTo(Math.cos(a) * r, Math.sin(a) * r); for (let k = 1; k < 4; k++) c.lineTo(Math.cos(a) * r * (1 + k * 0.3) + rand(-4, 4), Math.sin(a) * r * (1 + k * 0.3) + rand(-4, 4)); c.stroke(); }
