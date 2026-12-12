@@ -335,17 +335,26 @@ const App = {
       ['RESUME', () => { this.paused = false; }],
       ['🎮  CONTROLS', () => this.openControls()],
       ['❓  HOW TO PLAY', () => this.openHowTo()],
+      [this.lightingLabel(), () => this.cycleLighting(1)],
       ['RESTART MATCH', () => this.startMatch()],
       ['QUIT TO MENU', () => { this.paused = false; this.screen = 'title'; this.startDemo(); }],
     ];
+  },
+  // lighting look (js/lighting.js): Flat -> Key light -> Fill + rim -> Glow + fog, saved as 'monate-lighting'
+  lightingLabel() { return '💡  LIGHTING: ' + Lighting.label().toUpperCase(); },
+  isLightingItem(label) { return label.indexOf('💡  LIGHTING') === 0; },
+  cycleLighting(dir) {
+    Lighting.cycle(dir); SFX.ui();
+    this.toast('💡 Lighting: ' + Lighting.label(), '#ffe066');
   },
   uMatch(dt) {
     if (this.paused && this.pv !== 'menu') { this.uPauseView(dt); return; }
     if (Input.global.pause) { this.paused = !this.paused; this.pauseSel = 0; this.pv = 'menu'; SFX.ui(); if (window.speechSynthesis) try { speechSynthesis.cancel(); } catch (e) { /* noop */ } return; } // START also counts as confirm: don't let it pick RESUME in the same frame
     if (this.paused) {
       const items = this.pauseItems();
-      const ny = Input.navY();
+      const ny = Input.navY(), nx = Input.navX();
       if (ny) { this.pauseSel = (this.pauseSel + ny + items.length) % items.length; SFX.ui(); }
+      if (nx && items[this.pauseSel] && this.isLightingItem(items[this.pauseSel][0])) this.cycleLighting(nx); // LEFT / RIGHT on the LIGHTING row
       if (Input.confirm()) { SFX.uiConfirm(); items[this.pauseSel][1](); }
       return;
     }
@@ -1097,7 +1106,7 @@ const App = {
     const y0 = K ? Math.max(top, (H - items.length * (h + gap)) / 2 + 30 * u) : Math.min(H * 0.4, bottom - items.length * (h + gap));
     items.forEach(([s, fn], i) => {
       const y = y0 + i * (h + gap);
-      this.button(c, W / 2 - w / 2, y, w, h, s, () => { SFX.uiConfirm(); fn(); }, { sel: i === this.pauseSel, size: Math.min(22 * u, h * 0.46), hover: () => { this.pauseSel = i; } });
+      this.button(c, W / 2 - w / 2, y, w, h, s, () => { SFX.uiConfirm(); fn(); }, { sel: i === this.pauseSel, size: Math.min(22 * u, h * 0.46, w / (s.length * 0.62)), hover: () => { this.pauseSel = i; } });
     });
     if (K) { this.soundPair(c, W - 114 * u, 8 * u); this.gfxButton(c, W - 210 * u, 8 * u, 90 * u, 36 * u, 13 * u); }
     else { this.soundPair(c, W / 2 - 53 * u, H - 92 * u); this.gfxButton(c, W / 2 + 65 * u, H - 92 * u, 120 * u, 36 * u, 14 * u); }

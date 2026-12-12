@@ -35,6 +35,7 @@ let _stars = null;
 function renderMatch(screen) {
   let c = Scene.begin(screen); // the scene may be drawn at a lower resolution; its words are not
   const S = M.stadium;
+  Lighting.apply(S); // lighting look (js/lighting.js): rim and fog colours for this stadium, only when they change
   VW = App.W; VH = App.H; CZ = M.cam.zoom; CX = M.cam.x; CY = M.cam.y;
   SHX = (Math.random() - 0.5) * M.shake * 1.6; SHY = (Math.random() - 0.5) * M.shake * 1.6;
   HY = VH / 2 + 60 - CAM_H * CZ;
@@ -110,6 +111,7 @@ function renderMatch(screen) {
   drawStands(c);
   drawPitch(c);
   drawWallsBack(c);
+  Lighting.drawFog(c); // Glow + fog look: distance haze over the stands and the far side, behind everything that matters
   drawGoalBack(c, 0); drawGoalBack(c, 1);
   c = Scene.mid(screen); // backdrop done (ad boards, pitch logo): everything else goes in front of it
 
@@ -152,8 +154,8 @@ function renderMatch(screen) {
   const b = M.ball;
   for (const p of M.all) {
     if (p.hidden) continue;
-    const a = 0.3 * clamp(1 - p.z / 300, 0.2, 1);
-    groundEllipse(c, p.x + 5, p.y - 3, p.r * 1.45, `rgba(0,0,0,${(a * 0.4).toFixed(3)})`);   // soft penumbra, thrown a little back
+    const a = 0.3 * clamp(1 - p.z / 300, 0.2, 1) * LIT.contact; // (lighting looks: Flat drops the thrown shadow, Fill + rim softens both)
+    if (LIT.soft) groundEllipse(c, p.x + 5, p.y - 3, p.r * 1.45, `rgba(0,0,0,${(a * 0.4 * LIT.soft).toFixed(3)})`);   // soft penumbra, thrown a little back
     groundEllipse(c, p.x + 1, p.y, p.r * 0.95, `rgba(0,0,0,${a})`);                          // contact shadow
     if (p.human && p.humanH) {
       const col = p.humanH.color;
@@ -163,6 +165,7 @@ function renderMatch(screen) {
     if (p.charging) drawChargeRing(c, p);
     if (p.fx.magnet > 0) { // 🧲 magnet: red and blue rings, and a crackling beam to a ball it's pulling
       const fade = Math.min(1, p.fx.magnet / 0.5), pulse = 0.5 + 0.5 * Math.sin(M.time * 14);
+      Lighting.groundHalo(c, p.x, p.y, p.r * 3.4, '#74c0fc', fade);
       groundEllipse(c, p.x, p.y, p.r * 2.2, null, `rgba(255,107,107,${(0.5 + 0.4 * pulse) * fade})`, 3 * CZ);
       groundEllipse(c, p.x, p.y, p.r * (2.9 - 0.6 * ((M.time * 2) % 1)), null, `rgba(116,192,252,${0.6 * fade})`, 2 * CZ);
       const o = b.owner, near = Math.hypot(b.x - p.x, b.y - p.y);
@@ -176,6 +179,7 @@ function renderMatch(screen) {
     }
     if (p.fx.wave > 0) { // 🥁 shockwave force field: a pulsing ring on the grass that rivals can't cross
       const R = SHOCKWAVE.fieldRadius, fade = Math.min(1, p.fx.wave / 0.5), pulse = 0.5 + 0.5 * Math.sin(M.time * 10);
+      Lighting.groundHalo(c, p.x, p.y, R * 1.25, '#ffb347', fade * (0.7 + 0.3 * pulse));
       groundEllipse(c, p.x, p.y, R, `rgba(255,179,71,${0.1 * fade})`, `rgba(255,179,71,${(0.45 + 0.35 * pulse) * fade})`, 4 * CZ);
       groundEllipse(c, p.x, p.y, R * (0.55 + 0.45 * ((M.time * 1.6) % 1)), null, `rgba(255,255,255,${0.3 * fade})`, 2 * CZ);
     }
@@ -428,9 +432,10 @@ function drawPitch(c) {
 // graphics drop the resolution and blurred the whole game.)
 function drawPitchLight(c, S) {
   const xa = -GOAL_D - 40, xb = FW + GOAL_D + 40, depth = FH * 0.34;
+  if (!LIT.haze) return; // lighting looks: off in Flat, replaced by fog in Glow + fog, softer in Fill + rim
   const g = c.createLinearGradient(0, PY(0), 0, PY(depth));
-  const haze = S.night ? '8,10,30' : S.id === 'kili' ? '60,100,150' : '10,25,30';
-  g.addColorStop(0, `rgba(${haze},${S.night ? 0.3 : 0.3})`); g.addColorStop(0.5, `rgba(${haze},0.08)`); g.addColorStop(1, `rgba(${haze},0)`);
+  const haze = S.night ? '8,10,30' : S.id === 'kili' ? '60,100,150' : '10,25,30', k = LIT.haze;
+  g.addColorStop(0, `rgba(${haze},${(S.night ? 0.3 : 0.3) * k})`); g.addColorStop(0.5, `rgba(${haze},${0.08 * k})`); g.addColorStop(1, `rgba(${haze},0)`);
   quad(c, [P3(xa, 0), P3(xb, 0), P3(xb, depth), P3(xa, depth)], g);
 }
 
@@ -496,7 +501,7 @@ function drawGoalBack(c, side) {
   c.strokeStyle = '#d9d9d9'; c.lineWidth = 3 * CZ;
   c.beginPath(); c.moveTo(...P3(bx, GY0, 0)); c.lineTo(...P3(bx, GY0, BAR_Z)); c.lineTo(...P3(bx, GY1, BAR_Z)); c.lineTo(...P3(bx, GY1, 0)); c.stroke();
   c.strokeStyle = '#ffffff'; c.lineWidth = 6 * CZ;
-  c.beginPath(); c.moveTo(...P3(gx, GY0, 0)); c.lineTo(...P3(gx, GY0, BAR_Z)); c.lineTo(...P3(gx, GY1, BAR_Z)); c.stroke();
+  c.beginPath(); c.moveTo(...P3(gx, GY0, 0)); c.lineTo(...P3(gx, GY0, BAR_Z)); c.lineTo(...P3(gx, GY1, BAR_Z)); Lighting.glowStroke(c, CZ); c.stroke();
   M.ball.netBulge = Math.max(0, (M.ball.netBulge || 0) - 0.02);
 }
 function drawGoalFront(c, side) {
@@ -504,7 +509,7 @@ function drawGoalFront(c, side) {
   const A = P3(gx, GY1, 0), B = P3(bx, GY1, 0), Cc = P3(bx, GY1, BAR_Z), Dd = P3(gx, GY1, BAR_Z);
   quad(c, [A, B, Cc, Dd], 'rgba(255,255,255,0.08)'); netQuad(c, A, B, Cc, Dd, 5, 6, 'rgba(255,255,255,0.5)');
   c.lineCap = 'round'; c.strokeStyle = '#ffffff'; c.lineWidth = 6 * CZ;
-  c.beginPath(); c.moveTo(...P3(gx, GY1, 0)); c.lineTo(...P3(gx, GY1, BAR_Z)); c.lineTo(...P3(gx, GY1 - 40, BAR_Z)); c.stroke();
+  c.beginPath(); c.moveTo(...P3(gx, GY1, 0)); c.lineTo(...P3(gx, GY1, BAR_Z)); c.lineTo(...P3(gx, GY1 - 40, BAR_Z)); Lighting.glowStroke(c, CZ); c.stroke();
   c.strokeStyle = 'rgba(0,0,0,0.2)'; c.lineWidth = 2 * CZ;
   c.beginPath(); c.moveTo(PX(gx, GY1) + 2, PY(GY1, 0)); c.lineTo(PX(gx, GY1, BAR_Z) + 2, PY(GY1, BAR_Z)); c.stroke();
 }
@@ -629,6 +634,7 @@ function drawChaosOverhead(c) {
   }
 }
 function drawOrb(c, x, y, r) {
+  if (LIT.glow) Lighting.haloAt(c, x, y, r * 3.2, '#d08cff'); // Glow + fog look
   const g = c.createRadialGradient(x - r * 0.3, y - r * 0.3, r * 0.1, x, y, r);
   g.addColorStop(0, '#fff7c2'); g.addColorStop(0.45, '#d08cff'); g.addColorStop(1, '#6a1bb5');
   circle(c, x, y, r * 1.6, 'rgba(208,140,255,0.25)');
@@ -686,11 +692,13 @@ function drawBallEnt(c) {
   const sp = Math.hypot(b.vx, b.vy);
   const st = s ? SUPER_STYLE[s.type] : (sp > 1150 && !b.owner ? 'fire' : 'normal');
   if (s && s.type === 'split') for (const d of s.decoys) drawBall(c, PX(d.x, d.y, d.z), PY(d.y, d.z), sz, b.rot, 'jollof', M.time);
+  if (LIT.glow) Lighting.haloAt(c, PX(b.x, b.y, b.z), PY(b.y, b.z) - sz, sz * 3.4, '#fff4c4'); // Glow + fog look
   drawBall(c, PX(b.x, b.y, b.z), PY(b.y, b.z) - sz, sz, b.rot, st, M.time);
   if (s && s.type === 'curve') drawEmoji(c, '🫖', PX(b.x, b.y, b.z) + sz * 1.2, PY(b.y, b.z) - sz * 2.4, sz * 1.6);
 }
 function drawBox(c, bx) {
   const x = PX(bx.x, bx.y, bx.z + 22), y = PY(bx.y, bx.z + 22 + Math.sin(M.time * 4 + bx.x) * 4), s = KZ(bx.y);
+  if (LIT.glow) Lighting.haloAt(c, x, y, 48 * s, '#ffd43b'); // Glow + fog look: power-up boxes glow
   c.save(); c.translate(x, y); c.rotate(Math.sin(M.time * 2 + bx.y) * 0.15);
   const g = c.createLinearGradient(0, -18 * s, 0, 18 * s); g.addColorStop(0, '#ffe066'); g.addColorStop(1, '#ff9f1c');
   c.fillStyle = g; rrect(c, -18 * s, -18 * s, 36 * s, 36 * s, 7 * s); c.fill();

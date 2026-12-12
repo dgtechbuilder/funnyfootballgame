@@ -93,6 +93,19 @@ The resolution steps only apply to the match scene (pitch, crowd, players). All 
 - **Choose it yourself** with the **🖥** button on the title screen and the pause menu (AUTO → HIGH → LOW), or from the URL: `index.html?gfx=low`, `?gfx=high`, `?gfx=auto`.
 - **The game keeps real speed on slow devices:** the simulation runs in fixed steps of at most 50 ms. A device that only draws 12 to 20 frames a second runs two or three steps per frame, so matches don't turn into slow motion and the physics behaves the same as on a fast machine.
 
+### Lighting looks
+
+Pause a match and use the **💡 LIGHTING** row (click it, press confirm, or LEFT / RIGHT on it) to switch between four looks. The choice is saved in this browser as `monate-lighting` in `localStorage`; an unknown or missing value means Key light.
+
+| Look | What you see |
+|---|---|
+| **Flat** | Even light: the block avatars, heads and ball have no light and dark sides, no thrown shadows, no stand shadow over the far side, no glow. Only the small dark spots under players, the ball and the power-up boxes stay, because they show where things in the air are. |
+| **Key light** (default) | The original look: one sun / floodlight from the upper left lights one side of every block and leaves the other darker, players throw a soft shadow, and the main stand shades the far side of the pitch. Drawing is exactly the same as before the looks were added. |
+| **Fill + rim** | Softer shading (the dark sides are filled in, shadows are lighter) plus a back light from behind on the right that draws a bright edge, warm by day and cool at night, along the outline of each block avatar, its head and the ball. |
+| **Glow + fog** | The ball, the goal posts and crossbars, the power-up boxes, the hyper orb and the magnet and shockwave rings glow, and distance haze in the stadium's sky colour tints the stands and the far side of the pitch. The haze is drawn behind the players, ball and goals, so it never hides them. |
+
+The looks live in `js/lighting.js` (`LIGHTING_LOOKS`, `getLighting()`, `setLighting(id)`, and `Lighting.apply(stadium)`, which the renderer calls each frame). Glows are cached radial sprites added with `lighter` blending, and the fog is one cached gradient strip, so a look costs no `shadowBlur` and allocates nothing per frame. On LOW graphics the goal-post glow and the glowing rings under power-ups are skipped. The other team art styles (anime, clay, comic and so on) keep their own painted shading; the voxel style and the original blocky avatars follow the looks.
+
 ### Developing
 
 - `index.html` in the source folder loads the separate scripts, so edits show on reload. When served from `localhost`, the service worker runs in a network-first mode that never serves stale files. Add `?nosw` to the URL to skip it entirely.
@@ -432,6 +445,7 @@ Names: `dodge`, `charge`, `immobilize`, `offBall`, `hyper`, `gear`, `chaos`, `ke
 | `sw.js` | Service worker: stores the game for offline play and handles updates |
 | `tools/build.mjs` | Build for the published site: one minified, content-hashed script, plus the service worker's file list |
 | `js/perf.js` | Adaptive graphics quality (resolution, crowd, grass, particles), driven by the measured frame rate |
+| `js/lighting.js` | The four lighting looks (Flat, Key light, Fill + rim, Glow + fog): the look table, the saved choice and the glow and fog helpers the renderer uses |
 | `js/config.js` | Tunable numbers and on/off flags for the add-on mechanics, gear definitions, `?mech=` URL toggles |
 | `js/data.js` | Captains, signature and squad powers, stadiums, items, names, keeper antics and commentary |
 | `js/audio.js` | WebAudio sound effects (body hits, net, glove catches, post clangs, crowd), vuvuzelas and the amapiano music sequencer (log-drum bass, swung shakers, Rhodes chords, pad, flute lead) |
