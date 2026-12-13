@@ -199,6 +199,7 @@ const COMMENTARY = {
   snow: ['{v} is now a snowman on Kilimanjaro!', '{v} went face-first into the snowbank. Brrrr!', 'Cold one for {v}. Very cold.'],
   hay: ['{v} bounced off the thorn bush. OUCH!', 'The thorn bush wins that one, {v}.', '{v} has thorns in places thorns should not be.'],
   sand: ['{v} is buried in the sand dune!', 'The Sahara swallowed {v}! Somebody bring a shovel!', '{v} will be finding sand in their socks for a week.'],
+  skill: ['OH MY DAYS! {p} has left {v} in another postcode!', '{p} with the slow-motion magic! {v} is still looking for the ball!', 'Somebody call a doctor for {v}\'s ankles! What a move from {p}!', '{p}! That one is going on the highlight reel!'],
   juke: ['{p} with the silky skills!', 'Ankles BROKEN! {p} is too slippery!', '{p} spins away! Like a fish in the Nile!'],
   perfect: ['PERFECT PASS! Telepathic stuff!', 'One-touch magic! Somebody frame that!'],
   wall: ['{p} plays a one-two with the WALL! The wall has an assist!', 'Off the boards and round him! Like a danfo using the pavement!', '{p} uses the wall like a teammate. Cheeky!'],

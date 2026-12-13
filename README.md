@@ -118,14 +118,14 @@ The looks live in `js/lighting.js` (`LIGHTING_LOOKS`, `getLighting()`, `setLight
 
 ### Keyboard and controllers
 
-|                 | Move           | Pass / Switch | Shoot (hold) | Tackle (hold) / Juke | Item       | Power      | Dodge      |
-|-----------------|----------------|---------------|--------------|----------------------|------------|------------|------------|
-| Keyboard 1      | `W A S D`      | `F` / `J`     | `G` / `K` / `Space` | `H` / `L`     | `R` / `I`  | `Q` / `U`  | `E` / `O`  |
-| Keyboard 2      | Arrows         | `,` / Num1    | `.` / Num2   | `/` / Num3           | `'` / Num0 | `;` / Num4 | `]` / Num5 |
-| Xbox            | Stick / D-pad  | A             | B / RT       | X / LT               | Y          | LB         | Right stick flick / RB |
-| PlayStation     | Stick / D-pad  | ✕             | ○ / R2       | □ / L2               | △          | L1         | Right stick flick / R1 |
-| Switch / 8BitDo | Stick / D-pad  | B             | A / ZR       | Y / ZL               | X          | L          | Right stick flick / R |
-| Touch           | Drag left side | PASS          | SHOOT        | TACKLE               | USE (only while carrying an item) | POWER | DODGE (tap or swipe) |
+|                 | Move           | Pass / Switch | Shoot (hold) | Tackle (hold) / Juke | Item       | Power      | Dodge      | Slow-mo skill |
+|-----------------|----------------|---------------|--------------|----------------------|------------|------------|------------|---------------|
+| Keyboard 1      | `W A S D`      | `F` / `J`     | `G` / `K` / `Space` | `H` / `L`     | `R` / `I`  | `Q` / `U`  | `E` / `O`  | `T` / `Y`     |
+| Keyboard 2      | Arrows         | `,` / Num1    | `.` / Num2   | `/` / Num3           | `'` / Num0 | `;` / Num4 | `]` / Num5 | `\` / Num6    |
+| Xbox            | Stick / D-pad  | A             | B / RT       | X / LT               | Y          | LB         | Right stick flick / RB | Click right stick (RS) / View |
+| PlayStation     | Stick / D-pad  | ✕             | ○ / R2       | □ / L2               | △          | L1         | Right stick flick / R1 | R3 / Share |
+| Switch / 8BitDo | Stick / D-pad  | B             | A / ZR       | Y / ZL               | X          | L          | Right stick flick / R | Click right stick / − |
+| Touch           | Drag left side | PASS          | SHOOT        | TACKLE               | USE (only while carrying an item) | POWER | DODGE (tap or swipe) | SKILL (only while you have the ball) |
 
 **Touch screens:** drag anywhere on the left half to run; the buttons sit in the bottom-right corner. The item button only appears while your team is carrying an item, and shows which one (for example 🍌 PEEL). The POWER button fills up like a clock and glows when your power is ready. The camera frames the action slightly left of centre, so the goal you're attacking isn't hidden behind the buttons. Phones in landscape get a compact menu layout with bigger buttons. For a full-screen game on iPhone, use Share → Add to Home Screen.
 
@@ -173,7 +173,7 @@ The game recognises each controller family and shows its own button labels:
 **🎮 CONTROLLERS screen** (on the title screen, the Who's Playing? screen and the pause menu):
 
 - **Live test:** every button, the stick, and the raw button and axis numbers exactly as the browser reports them. If nothing appears there, the browser can't see the controller.
-- **REMAP:** an 11-step wizard that works for any controller. You can also hold any button on the controller for 2 seconds to start it. Remaps are saved in your browser for that controller.
+- **REMAP:** a 12-step wizard that works for any controller. You can also hold any button on the controller for 2 seconds to start it. Remaps are saved in your browser for that controller.
 - **RUMBLE:** test vibration. Rumble on tackles, shots, goals and super strikes can be switched off in Match Rules (**Rumble / Phone Buzz**). On Android phones the same moments give a short buzz; iPhones don't allow it.
 
 ---
@@ -216,6 +216,17 @@ With your **captain** near the opponent's goal, hold Shoot to full charge. A rin
   - **Touch:** tap DODGE while steering with your left thumb to dodge that way, or swipe across the DODGE button to dodge the way you swipe.
   - With no direction at all you sidestep.
   - Dodge just as an enemy tackle arrives for a **PERFECT DODGE**: +30% speed for 1.5 s. A mistimed dodge still moves you but gives no boost.
+
+### Feints and slow-motion skill moves
+
+- **Feint (foot to foot):** press **Dodge while you have the ball**. Your player shimmies the ball from one foot to the other with a big, over-the-top lean and steps sideways, ball glued to their feet. Press it again to go back the other way (it alternates feet; a direction on the right stick or swipe picks the side). It also dodges tackles like a normal dodge, PERFECT DODGE included, and a defender right in front can buy it and spin the wrong way ("WRONG-FOOTED!").
+- **Slow-mo skill move:** press **Slow-mo skill** with the ball and a defender in front of you (a **⏱ SLOW-MO** prompt under your player shows the button when one is on). Time drops to a quarter speed, cinema bars slide in, the camera pushes in and the move's name slams onto the screen. What your player does depends on where the defender is:
+  - **Defender off to one side:** an elastico / side switch. A huge fake one way, then a whip round the other side; the defender lunges at the fake and spins.
+  - **Defender straight in front and close, sliding in, or the keeper:** the ball is flicked over their head (rainbow flick, sombrero, over the keeper) and your player hops round them to collect it as it lands.
+  - The move recharges in 10 s for the whole team. With nobody in front it just says so and costs nothing. Touch players get a **SKILL** button above POWER while they have the ball; it fills like a clock while recharging.
+- The CPU uses both too, more often at higher levels.
+
+The tuning numbers (feint distance, wrong-foot chance, slow-motion speed, recharge, CPU chance) live in `skill` in `js/config.js`; `?mech=-skill` turns both off and gives Dodge its old behaviour with the ball.
 
 ### Wall passes
 
