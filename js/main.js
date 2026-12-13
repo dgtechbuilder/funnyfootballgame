@@ -10,6 +10,7 @@ const REMAP_STEPS = [
   ['tackle', 'PRESS: TACKLE', 'usually the LEFT face button'], ['item', 'PRESS: USE ITEM', 'usually the TOP face button'],
   ['ability', 'PRESS: SPECIAL POWER', 'usually the LEFT shoulder (LB / L1 / L)'],
   ['dodge', 'PRESS: DODGE', 'usually the RIGHT shoulder (RB / R1 / R)'],
+  ['skill', 'PRESS: SLOW-MO SKILL', 'usually a click of the RIGHT stick (R3)'],
   ['start', 'PRESS: PAUSE', 'Start / Menu / Options / +'],
 ];
 const CAP_COLS = 5; // captain-select grid: 10 captains in two rows
@@ -383,7 +384,7 @@ const App = {
     const list = mine.length ? mine : this.ctlDevices();
     return list.slice().sort((a, b) => Input.devices[b].lastActive - Input.devices[a].lastActive)[0] || 'kb1';
   },
-  ctlActions(id) { return id.startsWith('pad') ? PAD_ACTIONS : id === 'touch' ? ['pass', 'shoot', 'tackle', 'item', 'ability', 'dodge'] : KB_ACTIONS; },
+  ctlActions(id) { return id.startsWith('pad') ? PAD_ACTIONS : id === 'touch' ? ['pass', 'shoot', 'tackle', 'item', 'ability', 'dodge', 'skill'] : KB_ACTIONS; },
   openControls() { this.pv = 'controls'; this.ctl = { dev: this.myDevice(), sel: 0, cap: null }; },
   openHowTo() { this.pv = 'howto'; this.howDev = this.myDevice(); },
   startCapture(id, action) {
@@ -1190,6 +1191,8 @@ const App = {
       ...(MECH.dodge.enabled ? [['💨', 'DODGE', (id === 'touch' ? 'Tap DODGE while steering, or swipe across DODGE, to dodge any way.'
         : id.startsWith('pad') ? `Flick the RIGHT STICK any way to dodge that way (or ${L('dodge')} + left stick).`
         : `${L('dodge')} + a direction (either order) dodges that way.`) + ' Time it just as a tackle arrives for a PERFECT DODGE speed boost.']] : []),
+      ...(MECH.skill.enabled ? [['🦶', 'FEINT', `${id === 'touch' ? 'DODGE' : L('dodge')} with the ball shimmies it from one foot to the other. Press again to go back. Defenders may bite!`],
+        ['⏱️', 'SLOW-MO SKILL', `${id === 'touch' ? 'SKILL' : L('skill')} near a defender: slow motion! Switch round them, or chip it over one dead ahead, sliding in or in goal.`]] : []),
       ['🔥', 'POWER', `${L('ability')} when the meter is full. Captain: ${cap.signature.icon} ${cap.signature.name}. Teammates: ${cap.squad.icon} ${cap.squad.name}.`],
       ['🎁', 'ITEMS', id === 'touch' ? 'Run over ? boxes to grab an item. An ITEM button with the item on it appears: tap it to use it.' : `Run over ? boxes to grab an item (shown under the score), then ${L('item')} to use it.`],
       ...(MECH.hyper.enabled ? [['🔮', 'HYPER STRIKE', `Grab the orb, clear defenders from the box, hold ${L('ability')} and hit the prompts: worth ${MECH.hyper.points} goal${MECH.hyper.points > 1 ? 's' : ''}.`]] : []),

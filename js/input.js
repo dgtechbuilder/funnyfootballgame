@@ -6,29 +6,29 @@ const KB_LAYOUTS = {
   kb1: {
     name: 'Keyboard 1', short: 'KEYS 1',
     up: ['KeyW'], down: ['KeyS'], left: ['KeyA'], right: ['KeyD'],
-    pass: ['KeyF', 'KeyJ'], shoot: ['KeyG', 'KeyK', 'Space'], tackle: ['KeyH', 'KeyL'], item: ['KeyR', 'KeyI'], ability: ['KeyQ', 'KeyU'], dodge: ['KeyE', 'KeyO'],
+    pass: ['KeyF', 'KeyJ'], shoot: ['KeyG', 'KeyK', 'Space'], tackle: ['KeyH', 'KeyL'], item: ['KeyR', 'KeyI'], ability: ['KeyQ', 'KeyU'], dodge: ['KeyE', 'KeyO'], skill: ['KeyT', 'KeyY'],
     start: ['Enter'],
-    help: { move: 'W A S D', pass: 'F / J', shoot: 'G / K / Space', tackle: 'H / L', item: 'R / I', ability: 'Q / U', dodge: 'E / O' },
+    help: { move: 'W A S D', pass: 'F / J', shoot: 'G / K / Space', tackle: 'H / L', item: 'R / I', ability: 'Q / U', dodge: 'E / O', skill: 'T / Y' },
   },
   kb2: {
     name: 'Keyboard 2', short: 'KEYS 2',
     up: ['ArrowUp'], down: ['ArrowDown'], left: ['ArrowLeft'], right: ['ArrowRight'],
-    pass: ['Comma', 'Numpad1'], shoot: ['Period', 'Numpad2'], tackle: ['Slash', 'Numpad3'], item: ['Quote', 'Numpad0', 'ShiftRight'], ability: ['Semicolon', 'Numpad4'], dodge: ['BracketRight', 'Numpad5'],
+    pass: ['Comma', 'Numpad1'], shoot: ['Period', 'Numpad2'], tackle: ['Slash', 'Numpad3'], item: ['Quote', 'Numpad0', 'ShiftRight'], ability: ['Semicolon', 'Numpad4'], dodge: ['BracketRight', 'Numpad5'], skill: ['Backslash', 'Numpad6'],
     start: ['NumpadEnter'],
-    help: { move: 'ARROWS', pass: ', / Num1', shoot: '. / Num2', tackle: '/ / Num3', item: "' / Num0", ability: '; / Num4', dodge: '] / Num5' },
+    help: { move: 'ARROWS', pass: ', / Num1', shoot: '. / Num2', tackle: '/ / Num3', item: "' / Num0", ability: '; / Num4', dodge: '] / Num5', skill: '\\ / Num6' },
   },
 };
-const PAD_HELP = { move: 'Stick / D-pad', pass: 'A / ✕', shoot: 'B / ○ / RT', tackle: 'X / □ / LT', item: 'Y / △', ability: 'LB / L1', dodge: 'R-Stick / RB / R1' };
-const TOUCH_HELP = { move: 'Left thumb', pass: 'PASS', shoot: 'SHOOT', tackle: 'TACKLE', item: 'ITEM', ability: 'POWER', dodge: 'DODGE' };
-const BTN_NAMES = ['pass', 'shoot', 'tackle', 'item', 'ability', 'dodge', 'start'];
+const PAD_HELP = { move: 'Stick / D-pad', pass: 'A / ✕', shoot: 'B / ○ / RT', tackle: 'X / □ / LT', item: 'Y / △', ability: 'LB / L1', dodge: 'R-Stick / RB / R1', skill: 'Click R-Stick (R3)' };
+const TOUCH_HELP = { move: 'Left thumb', pass: 'PASS', shoot: 'SHOOT', tackle: 'TACKLE', item: 'ITEM', ability: 'POWER', dodge: 'DODGE', skill: 'SKILL' };
+const BTN_NAMES = ['pass', 'shoot', 'tackle', 'item', 'ability', 'dodge', 'skill', 'start'];
 
 const Keys = { down: new Set(), pressed: new Set() };
 const GAME_CODES = new Set();
 ['Escape', 'KeyP', 'Backspace', 'KeyM', 'KeyN', 'Tab'].forEach(c => GAME_CODES.add(c));
 
 // ---------------- remappable keyboard controls ----------------
-const KB_ACTIONS = ['up', 'down', 'left', 'right', 'pass', 'shoot', 'tackle', 'item', 'ability', 'dodge'];
-const ACTION_NAMES = { up: 'MOVE UP', down: 'MOVE DOWN', left: 'MOVE LEFT', right: 'MOVE RIGHT', pass: 'PASS / SWITCH', shoot: 'SHOOT (HOLD)', tackle: 'TACKLE / JUKE', item: 'USE ITEM', ability: 'POWER', dodge: 'DODGE', start: 'PAUSE' };
+const KB_ACTIONS = ['up', 'down', 'left', 'right', 'pass', 'shoot', 'tackle', 'item', 'ability', 'dodge', 'skill'];
+const ACTION_NAMES = { up: 'MOVE UP', down: 'MOVE DOWN', left: 'MOVE LEFT', right: 'MOVE RIGHT', pass: 'PASS / SWITCH', shoot: 'SHOOT (HOLD)', tackle: 'TACKLE / JUKE', item: 'USE ITEM', ability: 'POWER', dodge: 'DODGE', skill: 'SLOW-MO SKILL', start: 'PAUSE' };
 const RESERVED_KEYS = new Set(['Escape', 'KeyP', 'KeyN', 'KeyM', 'Tab', 'Backspace', 'Enter', 'NumpadEnter', 'MetaLeft', 'MetaRight']);
 const KB_DEFAULTS = {};
 for (const k in KB_LAYOUTS) { KB_DEFAULTS[k] = {}; for (const a of KB_ACTIONS) KB_DEFAULTS[k][a] = KB_LAYOUTS[k][a].slice(); }
@@ -49,7 +49,7 @@ function applyKeyMaps() {
     const L = KB_LAYOUTS[k], m = KEY_MAPS[k] || {};
     for (const a of KB_ACTIONS) L[a] = (m[a] && m[a].length ? m[a] : KB_DEFAULTS[k][a]).slice();
     const j = a => L[a].map(keyLabel).join(' / ') || '—';
-    L.help = { move: [L.up[0], L.left[0], L.down[0], L.right[0]].map(keyLabel).join(' '), pass: j('pass'), shoot: j('shoot'), tackle: j('tackle'), item: j('item'), ability: j('ability'), dodge: j('dodge') };
+    L.help = { move: [L.up[0], L.left[0], L.down[0], L.right[0]].map(keyLabel).join(' '), pass: j('pass'), shoot: j('shoot'), tackle: j('tackle'), item: j('item'), ability: j('ability'), dodge: j('dodge'), skill: j('skill') };
     for (const a in L) if (Array.isArray(L[a])) L[a].forEach(c => GAME_CODES.add(c));
   }
 }
@@ -106,7 +106,9 @@ const Touch = {
       ability: { x: sx - D - r * 2.2, y: sy + r * 0.1, r, label: 'POWER', color: '#ff922b' },
     };
     if (item) btns.item = { ...at(-Math.PI * 0.75, D + r * 2.05), r: r * 0.95, label: 'USE', color: '#b197fc', item };
-    const left = btns.ability.x - r, top = Math.min(btns.tackle.y, btns.item ? btns.item.y : 1e9) - r;
+    // SKILL (slow-motion move) only shows while your player has the ball, above POWER
+    if (typeof touchSkillShown === 'function' && touchSkillShown()) btns.skill = { x: btns.ability.x, y: btns.ability.y - r * 2.35, r: r * 0.95, label: 'SKILL', color: '#e599f7' };
+    const left = btns.ability.x - r, top = Math.min(btns.tackle.y, btns.item ? btns.item.y : 1e9, btns.skill ? btns.skill.y : 1e9) - r;
     return { stickR: m * 0.13, btns, w: W - left, h: H - top };
   },
 };
@@ -173,15 +175,15 @@ function handleTouch(e) {
 // ---------------- gamepads: families, raw profiles, custom remaps ----------------
 // Our layout is positional: PASS = bottom face button, SHOOT = right, TACKLE = left, ITEM = top.
 const PAD_FAMILIES = {
-  xbox:     { name: 'Xbox Controller',        icon: '🎮', g: { pass: 'A', shoot: 'B', tackle: 'X', item: 'Y', ability: 'LB', dodge: 'RB', start: 'MENU' } },
-  ps:       { name: 'PlayStation Controller', icon: '🎮', g: { pass: '✕', shoot: '○', tackle: '□', item: '△', ability: 'L1', dodge: 'R1', start: 'OPTIONS' } },
-  switch:   { name: 'Nintendo Switch Pad',    icon: '🎮', g: { pass: 'B', shoot: 'A', tackle: 'Y', item: 'X', ability: 'L', dodge: 'R', start: '+' } },
-  eightbitdo: { name: '8BitDo Controller',    icon: '🎮', g: { pass: 'B', shoot: 'A', tackle: 'Y', item: 'X', ability: 'L', dodge: 'R', start: 'START' } },
-  logitech: { name: 'Logitech Gamepad',       icon: '🎮', g: { pass: 'A', shoot: 'B', tackle: 'X', item: 'Y', ability: 'LB', dodge: 'RB', start: 'START' } },
-  steam:    { name: 'Steam Controller / Deck', icon: '🎮', g: { pass: 'A', shoot: 'B', tackle: 'X', item: 'Y', ability: 'LB', dodge: 'RB', start: 'MENU' } },
-  mobile:   { name: 'Phone Controller',        icon: '📱', g: { pass: 'A', shoot: 'B', tackle: 'X', item: 'Y', ability: 'LB', dodge: 'RB', start: 'MENU' } },
-  retro:    { name: 'USB Retro Gamepad',       icon: '🕹️', g: { pass: 'B', shoot: 'A', tackle: 'Y', item: 'X', ability: 'L', dodge: 'R', start: 'START' } },
-  generic:  { name: 'Generic Gamepad',         icon: '🎮', g: { pass: '1', shoot: '2', tackle: '3', item: '4', ability: '5', dodge: '6', start: 'START' } },
+  xbox:     { name: 'Xbox Controller',        icon: '🎮', g: { pass: 'A', shoot: 'B', tackle: 'X', item: 'Y', ability: 'LB', dodge: 'RB', skill: 'RS', start: 'MENU' } },
+  ps:       { name: 'PlayStation Controller', icon: '🎮', g: { pass: '✕', shoot: '○', tackle: '□', item: '△', ability: 'L1', dodge: 'R1', skill: 'R3', start: 'OPTIONS' } },
+  switch:   { name: 'Nintendo Switch Pad',    icon: '🎮', g: { pass: 'B', shoot: 'A', tackle: 'Y', item: 'X', ability: 'L', dodge: 'R', skill: 'RS', start: '+' } },
+  eightbitdo: { name: '8BitDo Controller',    icon: '🎮', g: { pass: 'B', shoot: 'A', tackle: 'Y', item: 'X', ability: 'L', dodge: 'R', skill: 'RS', start: 'START' } },
+  logitech: { name: 'Logitech Gamepad',       icon: '🎮', g: { pass: 'A', shoot: 'B', tackle: 'X', item: 'Y', ability: 'LB', dodge: 'RB', skill: 'RS', start: 'START' } },
+  steam:    { name: 'Steam Controller / Deck', icon: '🎮', g: { pass: 'A', shoot: 'B', tackle: 'X', item: 'Y', ability: 'LB', dodge: 'RB', skill: 'RS', start: 'MENU' } },
+  mobile:   { name: 'Phone Controller',        icon: '📱', g: { pass: 'A', shoot: 'B', tackle: 'X', item: 'Y', ability: 'LB', dodge: 'RB', skill: 'RS', start: 'MENU' } },
+  retro:    { name: 'USB Retro Gamepad',       icon: '🕹️', g: { pass: 'B', shoot: 'A', tackle: 'Y', item: 'X', ability: 'L', dodge: 'R', skill: 'SELECT', start: 'START' } },
+  generic:  { name: 'Generic Gamepad',         icon: '🎮', g: { pass: '1', shoot: '2', tackle: '3', item: '4', ability: '5', dodge: '6', skill: '12', start: 'START' } },
 };
 function padFamily(id) {
   const s = (id || '').toLowerCase();
@@ -230,11 +232,11 @@ function bindValue(gp, bind) {
 
 // Full bind table for a pad: its custom map, or one built from how it is read by default,
 // so a single action can be remapped without losing the others (stick + D-pad keep working).
-const PAD_ACTIONS = ['up', 'down', 'left', 'right', 'pass', 'shoot', 'tackle', 'item', 'ability', 'dodge', 'start'];
+const PAD_ACTIONS = ['up', 'down', 'left', 'right', 'pass', 'shoot', 'tackle', 'item', 'ability', 'dodge', 'skill', 'start'];
 function defaultPadBinds(gp, family) {
   if (gp.mapping === 'standard') return {
     up: [{ a: 1, s: -1 }, { b: 12 }], down: [{ a: 1, s: 1 }, { b: 13 }], left: [{ a: 0, s: -1 }, { b: 14 }], right: [{ a: 0, s: 1 }, { b: 15 }],
-    pass: [{ b: 0 }], shoot: [{ b: 1 }, { b: 7 }], tackle: [{ b: 2 }, { b: 6 }], item: [{ b: 3 }], ability: [{ b: 4 }], dodge: [{ b: 5 }], start: [{ b: 9 }],
+    pass: [{ b: 0 }], shoot: [{ b: 1 }, { b: 7 }], tackle: [{ b: 2 }, { b: 6 }], item: [{ b: 3 }], ability: [{ b: 4 }], dodge: [{ b: 5 }], skill: [{ b: 11 }, { b: 8 }], start: [{ b: 9 }],
   };
   let P = RAW_PROFILES[family] || RAW_PROFILES.generic;
   if (family === 'xbox' && gp.buttons.length >= 15) P = RAW_PROFILES.xboxBT;
@@ -243,8 +245,15 @@ function defaultPadBinds(gp, family) {
   else if (gp.axes.length >= 8) { m.up.push({ a: 7, s: -1 }); m.down.push({ a: 7, s: 1 }); m.left.push({ a: 6, s: -1 }); m.right.push({ a: 6, s: 1 }); }
   if (gp.buttons.length > 15) { m.up.push({ b: 12 }); m.down.push({ b: 13 }); m.left.push({ b: 14 }); m.right.push({ b: 15 }); }
   const f = P.face, tr = k => [{ b: P.trig[k] }].concat(P.trigAxes ? [{ a: P.trigAxes[k], s: 1 }] : []);
-  Object.assign(m, { pass: [{ b: f[0] }], shoot: [{ b: f[1] }, ...tr(1)], tackle: [{ b: f[2] }, ...tr(0)], item: [{ b: f[3] }], ability: [{ b: P.shoulder[0] }], dodge: [{ b: P.shoulder[1] }], start: P.start.map(b => ({ b })) });
+  Object.assign(m, { pass: [{ b: f[0] }], shoot: [{ b: f[1] }, ...tr(1)], tackle: [{ b: f[2] }, ...tr(0)], item: [{ b: f[3] }], ability: [{ b: P.shoulder[0] }], dodge: [{ b: P.shoulder[1] }], skill: rawSkillBtns(P, gp).map(b => ({ b })), start: P.start.map(b => ({ b })) });
   return m;
+}
+// SKILL on pads read without the standard layout: the first of buttons 11 / 10 / 8 the profile doesn't already use
+// (usually a stick click or Select). Any pad can move it with the remap wizard or the CONTROLS screen.
+function rawSkillBtns(P, gp) {
+  const used = new Set([...P.face, ...P.start, ...P.shoulder, ...P.trig]);
+  const b = [11, 10, 8].find(n => n < gp.buttons.length && !used.has(n));
+  return b === undefined ? [] : [b];
 }
 function padBinds(gp, family) {
   const c = PAD_MAPS[gp.id];
@@ -414,18 +423,18 @@ const Input = {
       if (this.capture && this.capture.pad === d.id) { BTN_NAMES.forEach(b => this._setBtn(d[b], false)); d.mx = d.my = d.dx = d.dy = 0; continue; }
       const custom = PAD_MAPS[gp.id];
       const B = n => !!(gp.buttons[n] && (gp.buttons[n].pressed || gp.buttons[n].value > 0.5));
-      let ax = 0, ay = 0, pass, shoot, tackle, item, ability, dodge, start;
+      let ax = 0, ay = 0, pass, shoot, tackle, item, ability, dodge, skill, start;
       if (custom) {
         d.mapping = 'custom';
         ax = bindValue(gp, custom.right) - bindValue(gp, custom.left);
         ay = bindValue(gp, custom.down) - bindValue(gp, custom.up);
         const C = k => bindValue(gp, custom[k]) > 0.5;
-        pass = C('pass'); shoot = C('shoot'); tackle = C('tackle'); item = C('item'); ability = C('ability'); dodge = C('dodge'); start = C('start');
+        pass = C('pass'); shoot = C('shoot'); tackle = C('tackle'); item = C('item'); ability = C('ability'); dodge = C('dodge'); skill = C('skill'); start = C('start');
       } else if (gp.mapping === 'standard') {
         d.mapping = 'standard';
         ax = d.stuck[0] ? 0 : gp.axes[0] || 0; ay = d.stuck[1] ? 0 : gp.axes[1] || 0;
         if (B(14)) ax = -1; if (B(15)) ax = 1; if (B(12)) ay = -1; if (B(13)) ay = 1;
-        pass = B(0); shoot = B(1) || B(7); tackle = B(2) || B(6); item = B(3); ability = B(4); dodge = B(5); start = B(9);
+        pass = B(0); shoot = B(1) || B(7); tackle = B(2) || B(6); item = B(3); ability = B(4); dodge = B(5); skill = B(11) || B(8); start = B(9);
       } else {
         d.mapping = 'auto';
         let P = RAW_PROFILES[d.family] || RAW_PROFILES.generic;
@@ -439,6 +448,7 @@ const Input = {
         const f = P.face;
         const trig = k => B(P.trig[k]) || (P.trigAxes && (gp.axes[P.trigAxes[k]] || -1) > 0.3);
         pass = B(f[0]); shoot = B(f[1]) || trig(1); tackle = B(f[2]) || trig(0); item = B(f[3]); ability = B(P.shoulder[0]); dodge = B(P.shoulder[1]);
+        skill = rawSkillBtns(P, gp).some(B);
         start = P.start.some(B);
       }
       const mag = Math.hypot(ax, ay);
@@ -455,7 +465,7 @@ const Input = {
         if (d.rsLatched) { d.dx = rx / rm; d.dy = ry / rm; rsDodge = true; }
       }
       this._setBtn(d.pass, pass); this._setBtn(d.shoot, shoot); this._setBtn(d.tackle, tackle);
-      this._setBtn(d.item, item); this._setBtn(d.ability, ability); this._setBtn(d.dodge, dodge || rsDodge); this._setBtn(d.start, start);
+      this._setBtn(d.item, item); this._setBtn(d.ability, ability); this._setBtn(d.dodge, dodge || rsDodge); this._setBtn(d.skill, skill); this._setBtn(d.start, start);
       if (mag > 0.3 || rsDodge || gp.buttons.some(b => b.pressed)) d.lastActive = this.time;
     }
     // touch

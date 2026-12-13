@@ -255,6 +255,7 @@ function renderMatch(screen) {
     text(c, '💡 NEPA TOOK LIGHT! 💡', VW / 2, VH * 0.22, 28 * Math.min(VW / 1280, VH / 720), '#ffe066', 'center', '#000', 5);
   }
   if (M.flash > 0) { c.globalAlpha = Math.min(0.85, M.flash); c.fillStyle = M.flashCol; c.fillRect(0, 0, VW, VH); c.globalAlpha = 1; }
+  if (M.skillFx) drawSkillFx(c);
   if (M.phase === 'cine') {
     // vignette + speed lines
     const vg = c.createRadialGradient(VW / 2, VH / 2, VH * 0.2, VW / 2, VH / 2, VH * 0.9);
@@ -533,6 +534,17 @@ function drawPlayerEnt(c, p) {
     kick: p.kickAnim > 0 ? 1 - p.kickAnim / 0.25 : 0, stretch: p.stretch > 0, ears: p.state === 'ears',
   };
   if (p.state === 'dive') o.expr = 'grit';
+  // 10. feints and skill moves: faded afterimages, an exaggerated body lean and a step-over leg
+  if (p.ghosts.length) {
+    for (let i = 0; i < p.ghosts.length; i++) {
+      const g = p.ghosts[i];
+      c.save(); c.globalAlpha = 0.1 + 0.08 * i;
+      drawCharacter(c, Object.assign({}, o, { face: g.face, anim: g.anim, moving: 0 }), PX(g.x, g.y, g.z), PY(g.y, g.z), s);
+      c.restore();
+    }
+  }
+  const sk = skillPose(p);
+  if (sk) { o.kick = sk.kick; c.save(); c.translate(x, y); c.rotate(sk.lean); c.translate(-x, -y); }
   if (p.fx.mega > 0) { c.save(); c.globalAlpha = 0.3; circle(c, x, y - 36 * s, 44 * s, `hsl(${(M.time * 400) % 360},100%,60%)`); c.restore(); }
   if (p.fx.shield > 0) { c.save(); c.globalAlpha = 0.35 + 0.15 * Math.sin(M.time * 12); circle(c, x, y - 34 * s, 40 * s, 'rgba(255,212,59,0.25)', '#ffd43b', 3); c.restore(); }
   drawCharacter(c, o, x, y, s);
@@ -547,6 +559,24 @@ function drawPlayerEnt(c, p) {
     }
   }
   if (p.state === 'frozen') { /* ice drawn by character tint */ }
+  if (sk) c.restore();
+}
+// Lean (radians, + = clockwise on screen) and step-over leg swing for a feint or skill move.
+// Sideways on screen leans that way; a shimmy toward or away from the camera still rocks left and right.
+function skillPose(p) {
+  const scr = (nx, side, a) => Math.abs(nx) > 0.35 ? Math.sign(nx * side) : side * (Math.cos(a) >= 0 ? 1 : -1);
+  if (p.state === 'feint') {
+    const u = clamp(p.feintT / MECH.skill.feintTime, 0, 1), d = scr(-Math.sin(p.feintA), p.feintSide, p.feintA);
+    return { lean: d * 0.42 * Math.sin((u * 1.25 - 0.25) * Math.PI), kick: u };
+  }
+  const S = M.skillMove;
+  if (p.state === 'skill' && S && S.p === p) {
+    const u = clamp(S.t / S.dur, 0, 1), d = scr(S.nx, S.side, S.a);
+    if (S.chip) return { lean: -d * 0.25 * Math.sin(u * Math.PI), kick: Math.min(1, u * 2.5) };
+    const fake = Math.min(1, u / 0.32), go = clamp((u - 0.32) / 0.68, 0, 1);
+    return { lean: d * (u < 0.32 ? -0.5 * Math.sin(fake * Math.PI / 2) : 0.6 * Math.sin((go * 0.85 + 0.15) * Math.PI)), kick: u < 0.32 ? fake : go };
+  }
+  return null;
 }
 function drawPlayerOverlay(c, p) {
   const x = PX(p.x, p.y, p.z), y = PY(p.y, p.z);
@@ -562,6 +592,16 @@ function drawPlayerOverlay(c, p) {
     if (p.humanH.switchFx > 0) { c.globalAlpha = p.humanH.switchFx * 2; c.strokeStyle = col; c.lineWidth = 3; c.beginPath(); c.arc(x, y - 30 * s, 40 * s * (1.5 - p.humanH.switchFx), 0, TAU); c.stroke(); c.globalAlpha = 1; }
   }
   if (p.hasOrb) drawOrb(c, x - 26 * s, top + 4, 9 * s);
+  // 10. a defender to beat in front and the skill move ready: show which button pulls it off
+  if (p.human && MECH.skill.enabled && M.ball.owner === p && !p.charging && M.phase === 'play' && !M.skillMove && p.team.skillCD <= 0 && skillTarget(p)) {
+    const key = p.human === 'touch' ? 'SKILL' : (Input.glyph(p.human, 'skill') || actionLabel(p.human, 'skill').split(' / ')[0]);
+    const str = `⏱ SLOW-MO [${key}]`, k = 1 + Math.sin(M.time * 8) * 0.06, fs = 13 * k;
+    c.save(); c.font = `${Math.round(fs)}px ${FONT}`;
+    const w = c.measureText(str).width + 14, py = y + 24 * s + 10;
+    c.globalAlpha = 0.9; c.fillStyle = 'rgba(40,10,50,0.85)'; rrect(c, x - w / 2, py - 11, w, 22, 11); c.fill();
+    c.strokeStyle = '#e599f7'; c.lineWidth = 2; c.stroke(); c.restore();
+    text(c, str, x, py, fs, '#f3d9fa', 'center', null);
+  }
   if (MECH.charge.enabled && p.human) { // 2. hold meters with the sweet spot marked
     const C = MECH.charge;
     if (p.charging && p.sweetT < 0) drawHoldMeter(c, x, y + 16 * s, s, p.chargeT, C.shotPerfectStart, C.shotPerfectEnd, '#ffd43b', 'SHOT');
@@ -780,6 +820,27 @@ function touchHuman() {
   if (typeof M === 'undefined' || !M || M.demo) return null;
   for (const t of M.teams) for (const h of t.humans) if (h.dev === 'touch') return h;
   return null;
+}
+// 10. the SKILL button shows while the touch player has the ball (or is mid-move)
+// 10. slow-motion skill move: cinema bars slide in and the move's name slams up above the bottom bar
+// (two solid bars and some text: no full-screen gradient, so it costs next to nothing)
+function drawSkillFx(c) {
+  const f = M.skillFx, t = f.t, u = hudU();
+  const a = clamp(Math.min(t * 6, (f.life - t) * 4), 0, 1), bh = VH * 0.085 * a;
+  c.fillStyle = '#000'; c.fillRect(0, 0, VW, bh); c.fillRect(0, VH - bh, VW, bh);
+  if (a <= 0.05) return;
+  c.save(); c.globalAlpha = a;
+  text(c, '⏱ SLOW-MO', 18 * u, VH - bh / 2, Math.min(16 * u, bh * 0.45), '#e599f7', 'left', null);
+  const sc = t < 0.3 ? easeOutBack(t / 0.3) : 1, size = Math.min(64 * u, VW / (f.name.length * 0.62));
+  c.translate(VW / 2, VH - bh - size * 0.75); c.rotate(-0.04); c.scale(sc, sc);
+  text(c, f.name, 0, 0, size, '#ffffff', 'center', f.team.kit, size * 0.16);
+  c.restore();
+}
+function touchSkillShown() {
+  const h = touchHuman();
+  if (!h || !MECH.skill.enabled || M.done || M.phase !== 'play') return false;
+  const p = h.player;
+  return !!p && (M.ball.owner === p || p.state === 'skill');
 }
 function touchItemKey() {
   const h = touchHuman();
@@ -1002,14 +1063,15 @@ function drawTouchControls(c) {
     const b = L.btns[n], down = Touch.buttons[n] !== undefined;
     let rr = b.r * (down ? 0.9 : 1);
     if (n === 'item') rr *= easeOutBack(Math.min(1, (M.time - _touchItemT) / 0.3));
-    const dim = n === 'ability' && pFrac < 1;
+    const frac = n === 'ability' ? pFrac : n === 'skill' && T ? clamp(1 - T.skillCD / MECH.skill.cooldown, 0, 1) : 1;
+    const clock = n === 'ability' || n === 'skill', dim = clock && frac < 1;
     c.globalAlpha = down ? 0.75 : dim ? 0.3 : 0.5;
     circle(c, b.x, b.y, rr, b.color);
-    if (n === 'ability' && dim) { // fills up like a clock until the power is ready
+    if (dim) { // fills up like a clock until the power / skill move is ready
       c.globalAlpha = 0.55; c.fillStyle = b.color;
-      c.beginPath(); c.moveTo(b.x, b.y); c.arc(b.x, b.y, rr, -Math.PI / 2, -Math.PI / 2 + TAU * pFrac); c.closePath(); c.fill();
+      c.beginPath(); c.moveTo(b.x, b.y); c.arc(b.x, b.y, rr, -Math.PI / 2, -Math.PI / 2 + TAU * frac); c.closePath(); c.fill();
     }
-    c.globalAlpha = 0.85; c.strokeStyle = n === 'ability' && !dim ? '#fff3bf' : '#fff'; c.lineWidth = n === 'ability' && !dim ? 3 + Math.abs(Math.sin(M.time * 6)) * 2 : 2.5;
+    c.globalAlpha = 0.85; c.strokeStyle = clock && !dim ? '#fff3bf' : '#fff'; c.lineWidth = clock && !dim ? 3 + Math.abs(Math.sin(M.time * 6)) * 2 : 2.5;
     c.beginPath(); c.arc(b.x, b.y, rr, 0, TAU); c.stroke();
     c.globalAlpha = 0.95;
     if (n === 'item') {
@@ -1019,6 +1081,9 @@ function drawTouchControls(c) {
     } else if (n === 'ability' && T) {
       const def = h && h.player && h.player.role !== 'captain' ? T.cap.squad : T.cap.signature;
       drawEmoji(c, def.icon, b.x, b.y - rr * 0.16, rr * 0.7);
+      text(c, b.label, b.x, b.y + rr * 0.55, rr * 0.32, '#fff', 'center', '#000', 3);
+    } else if (n === 'skill') {
+      drawEmoji(c, '⏱️', b.x, b.y - rr * 0.16, rr * 0.62);
       text(c, b.label, b.x, b.y + rr * 0.55, rr * 0.32, '#fff', 'center', '#000', 3);
     } else text(c, b.label, b.x, b.y, b.r * (n === 'shoot' ? 0.34 : 0.36), '#fff', 'center', '#000', 3);
     if (n === 'dodge' && Touch.dodge) { // swipe nub: shows which way the dodge goes

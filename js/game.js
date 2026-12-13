@@ -53,7 +53,7 @@ function makePlayer(team, slot, role) {
     charging: false, charge: 0, sweetT: -1,
     tackleCD: 0, jukeCD: 0, invuln: 0, oneTimer: 0, kickAnim: 0, wallCD: 0,
     fx: { fire: 0, mega: 0, shrink: 0, soot: 0, zap: 0, snow: 0, flat: 0, wind: 0, shield: 0, boost: 0, mud: 0, wave: 0, magnet: 0 },
-    dodgeCD: 0, dodgeBuf: 0, dodgePerfect: false, tCharging: false, tCharge: 0, tacklePerfect: false, chargeT: 0, hasOrb: false,
+    dodgeCD: 0, dodgeBuf: 0, dodgePerfect: false, feintCD: 0, feintSide: 1, feintA: 0, feintT: 0, ballLat: 0, ghosts: [], tCharging: false, tCharge: 0, tacklePerfect: false, chargeT: 0, hasOrb: false,
     abilityCD: rand(2, 5), antic: null, anticCD: rand(4, 9), stretch: 0, stretchCD: rand(5, 10),
     bubble: null, expr: 'normal', exprT: 0, celebrate: false,
     human: null, ai: { t: 0, weave: 0, aimY: 0, chargeTarget: 1, wantSuper: false, sweetRelease: 0.5, wander: 0 },
@@ -68,6 +68,7 @@ function makeTeam(side, cap, kit, humans, diffKey, gearKey = 'none') {
     players: [], keeper: null, chasers: [], itemAI: rand(3, 6), itemFlash: 0,
     ai: DIFF[humans.length ? 'normal' : (DIFF[diffKey] ? diffKey : 'normal')], diffKey: humans.length ? 'normal' : (DIFF[diffKey] ? diffKey : 'normal'),
   };
+  t.skillCD = 4; // 10. slow-motion skill moves: shared team cooldown
   t.players.push(makePlayer(t, 0, 'captain'));
   for (let i = 1; i <= 3; i++) t.players.push(makePlayer(t, i, 'sidekick'));
   t.keeper = makePlayer(t, 4, 'keeper');
@@ -96,7 +97,7 @@ function newMatch(cfg) {
     shake: 0, hitStop: 0, slowmo: 1, blackout: 0, orb: null, nextOrb: MECH.hyper.firstSpawn, hyper: null, notice: null, flash: 0, flashCol: '#fff',
     banner: null, bigText: null, comm: { text: '', t: 0, shown: 0, pri: 0 }, commCD: 0, idleT: 12,
     nextBox: rand(6, 9), nextHazard: rand(11, 15), crowdExcite: 0.2, crowd: null, kickTeam: rand() < 0.5 ? 0 : 1,
-    cine: null, lastScorer: null, goalTeam: null, demo: !!cfg.demo,
+    cine: null, lastScorer: null, goalTeam: null, demo: !!cfg.demo, skillMove: null, skillFx: null,
   };
   M.all = [...t0.players, ...t1.players, t0.keeper, t1.keeper];
   M.outfield = [...t0.players, ...t1.players];
@@ -120,7 +121,7 @@ function resetKickoff(teamIdx) {
       const f = p.role === 'keeper' ? { x: 0.025, y: 0.5 } : { x: FORM[p.slot].x * 0.78, y: FORM[p.slot].y };
       p.x = t.dir > 0 ? f.x * FW : FW - f.x * FW; p.y = f.y * FH;
       if (p.role === 'keeper') p.x = ownGoalX(t) + t.dir * 45;
-      p.vx = p.vy = p.vz = p.z = 0; p.state = 'normal'; p.stateT = 0; p.charging = false; p.charge = 0; p.sweetT = -1;
+      p.vx = p.vy = p.vz = p.z = 0; p.state = 'normal'; p.stateT = 0; p.ballLat = 0; p.ghosts.length = 0; p.charging = false; p.charge = 0; p.sweetT = -1;
       p.face = t.dir > 0 ? 0 : Math.PI; p.celebrate = false; p.armsUp = false; p.hidden = false; p.human = null; p.expr = 'normal'; p.fx.flat = 0; p.fx.wave = 0; p.fx.magnet = 0; p.magnetTug = 0;
     }
   }
@@ -129,7 +130,7 @@ function resetKickoff(teamIdx) {
   cap.x = FW / 2 - kt.dir * 34; cap.y = FH / 2;
   b.owner = null;
   for (const h of M.teams[0].humans.concat(M.teams[1].humans)) h.player = null;
-  M.phase = 'intro'; M.phaseT = 0; M.slowmo = 1;
+  M.phase = 'intro'; M.phaseT = 0; M.slowmo = 1; M.skillMove = null;
   M.hazards = M.hazards.filter(h => h.type === 'banana');
   b.carried = null;
   if (M.chaos) { M.chaos.events = M.chaos.events.filter(e => e.type !== 'invader'); M.chaos.spits = []; }
@@ -192,7 +193,9 @@ function updateMatch(dt) {
 
   if (M.hitStop > 0) { M.hitStop -= dt; updateCamera(dt); return; }
   M.phaseT += dt;
-  if (M.phase !== 'cine') M.slowmo += (1 - M.slowmo) * Math.min(1, dt * (M.phase === 'goal' ? 0.9 : 2.5));
+  if (M.skillMove) M.slowmo += (MECH.skill.slowScale - M.slowmo) * Math.min(1, dt * 14); // 10. slow-motion skill move
+  else if (M.phase !== 'cine') M.slowmo += (1 - M.slowmo) * Math.min(1, dt * (M.phase === 'goal' ? 0.9 : 2.5));
+  if (M.skillFx) { M.skillFx.t += dt; if (M.skillFx.t > M.skillFx.life) M.skillFx = null; }
   const sdt = dt * M.slowmo;
 
   switch (M.phase) {
@@ -280,6 +283,8 @@ function simulate(dt, frozenPlay = false) {
     applyCmd(p, cmd, dt);
   }
   for (const t of M.teams) updateKeeper(t.keeper, dt, frozenPlay);
+  if (M.skillMove) updateSkillMove(dt);
+  for (const t of M.teams) t.skillCD -= dt;
   for (const p of M.all) updatePlayer(p, dt);
   separatePlayers();
   if (b.super) updateSuper(dt); else updateBall(dt, frozenPlay);
@@ -351,13 +356,13 @@ function updateHumans(t, dt) {
   }
 }
 
-function blankCmd() { return { mx: 0, my: 0, pass: false, shootDown: false, shootPressed: false, tackle: false, tackleDown: false, dodge: false, dodgeX: 0, dodgeY: 0, item: false, ability: false, aimY: null, passTo: null, faceTo: null }; }
+function blankCmd() { return { mx: 0, my: 0, pass: false, shootDown: false, shootPressed: false, tackle: false, tackleDown: false, dodge: false, dodgeX: 0, dodgeY: 0, skill: false, item: false, ability: false, aimY: null, passTo: null, faceTo: null }; }
 function humanCmd(dev, p) {
   const c = blankCmd();
   c.mx = dev.mx; c.my = dev.my;
   c.pass = dev.pass.pressed && M.ball.owner === p;
   c.shootDown = dev.shoot.down; c.shootPressed = dev.shoot.pressed;
-  c.tackle = dev.tackle.pressed; c.tackleDown = dev.tackle.down; c.dodge = dev.dodge.pressed; c.item = dev.item.pressed; c.ability = dev.ability.pressed;
+  c.tackle = dev.tackle.pressed; c.tackleDown = dev.tackle.down; c.dodge = dev.dodge.pressed; c.skill = dev.skill.pressed; c.item = dev.item.pressed; c.ability = dev.ability.pressed;
   c.dodgeX = dev.dx || 0; c.dodgeY = dev.dy || 0; // right stick flick / touch swipe direction (0,0 = use the move stick)
   c.aimY = Math.abs(dev.my) > 0.3 ? dev.my : 0;
   return c;
@@ -387,7 +392,11 @@ function applyCmd(p, cmd, dt) {
   if (cmd.item && M.cfg.items && p.team.items.length) useItem(p.team, p);
   if (cmd.ability && MECH.hyper.enabled && p.hasOrb && owner) { tryHyper(p); return; } // 5. hyper strike takes over POWER while holding the orb + ball
   if (cmd.ability) { useAbility(p); if (!canAct(p)) return; }
-  if (MECH.dodge.enabled && tryDodge(p, cmd, dt)) return;                             // 1. timed dodge
+  if (MECH.skill.enabled && owner && cmd.skill && trySkillMove(p)) return;            // 10. slow-motion skill move
+  if (MECH.skill.enabled && owner && (cmd.dodge || p.dodgeBuf > 0)) {                  // 10. DODGE with the ball = foot-to-foot feint
+    p.dodgeBuf = 0;
+    if (cmd.dodge && p.feintCD <= 0 && !p.charging) { startFeint(p, cmd); return; }
+  } else if (MECH.dodge.enabled && tryDodge(p, cmd, dt)) return;                        // 1. timed dodge
 
   // shooting
   if (owner && cmd.shootPressed && !p.charging) { p.charging = true; p.charge = 0; p.sweetT = -1; p.chargeT = 0; }
@@ -511,6 +520,165 @@ function startDodge(p, cmd) {
   burst(p.x, p.y, 20, 8, '#63e6be', 140, 'smoke', 8, 0.35, 0);
   SFX.tone(700, 0.12, 'triangle', 0.1, 1300);
   return true;
+}
+
+// ---- 10. SKILL MOVES
+// Feint: DODGE with the ball. A quick, over-the-top shimmy from one foot to the other that steps you sideways.
+// Press again to go back the other way. A defender right in front can be sent the wrong way.
+function startFeint(p, cmd) {
+  const C = MECH.skill;
+  const mm = Math.hypot(cmd.mx, cmd.my);
+  const a = mm > 0.2 ? Math.atan2(cmd.my, cmd.mx) : p.face;
+  const nx = -Math.sin(a), ny = Math.cos(a);
+  let side = -p.feintSide; // alternate feet by default
+  const dl = Math.hypot(cmd.dodgeX || 0, cmd.dodgeY || 0);
+  if (dl > 0.2) { const k = (cmd.dodgeX * nx + cmd.dodgeY * ny) / dl; if (Math.abs(k) > 0.3) side = Math.sign(k); }
+  // don't shimmy into a side wall
+  const ey = p.y + ny * side * 90;
+  if (ey < p.r + 20 || ey > FH - p.r - 20) side = -side;
+  p.state = 'feint'; p.stateT = C.feintTime; p.feintT = 0; p.feintSide = side; p.feintA = a; p.face = a;
+  p.feintCD = C.feintCD; p.invuln = Math.max(p.invuln, 0.22); p.dodgeCD = Math.max(p.dodgeCD, 0.3);
+  p.dodgePerfect = false;
+  const fw = p.speed * C.feintForward, sw = p.speed * C.feintSide;
+  p.vx = Math.cos(a) * fw + nx * side * sw; p.vy = Math.sin(a) * fw + ny * side * sw;
+  p.ballLat = -side * 15;
+  if (tacklerThreat(p)) perfectDodge(p);
+  burst(p.x, p.y, 4, 6, M.stadium.id === 'kili' ? '#ffffff' : '#c8b89a', 120, 'smoke', 7, 0.35, 0);
+  SFX.tone(side > 0 ? 520 : 440, 0.09, 'triangle', 0.1, side > 0 ? 900 : 760); SFX.noise(0.06, 0.08, 'highpass', 3000);
+  // a defender in front, close and on his feet, may bite on it and go the wrong way
+  for (const o of [...other(p.team).players, other(p.team).keeper]) {
+    if (!canAct(o) || o.fx.mega > 0) continue;
+    const rx = o.x - p.x, ry = o.y - p.y, d = Math.hypot(rx, ry);
+    if (d > C.wrongFootRange || rx * Math.cos(a) + ry * Math.sin(a) < 0) continue;
+    if (Math.random() > C.wrongFootChance * (o.human ? 0.6 : 1)) continue;
+    o.state = 'spin'; o.stateT = C.wrongFootTime; o.charging = false; o.tCharging = false;
+    o.vx = -nx * side * o.speed * 0.9; o.vy = -ny * side * o.speed * 0.9;
+    floatText(o.x, o.y, 85, pick(['WRONG-FOOTED!', 'ANKLES GONE!', 'BOUGHT IT!']), '#e599f7', 22);
+    if (Math.random() < 0.35) say(COMMENTARY.juke, { p: p.name });
+    excite(0.45);
+    break;
+  }
+  return true;
+}
+
+// The rival to beat with a skill move: the nearest one in front of you, on his feet or sliding in.
+function skillTarget(p) {
+  const C = MECH.skill, a = p.face, fx = Math.cos(a), fy = Math.sin(a);
+  let best = null, bd = 1e9;
+  for (const o of [...other(p.team).players, other(p.team).keeper]) {
+    if (o.state === 'down' || o.state === 'abducted' || o.hidden) continue;
+    const rx = o.x - p.x, ry = o.y - p.y, d = Math.hypot(rx, ry);
+    if (d > C.range || d < 1 || (rx * fx + ry * fy) / d < 0.35) continue;
+    if (d < bd) { bd = d; best = o; }
+  }
+  return best;
+}
+
+// SKILL with the ball: time slows right down and your player pulls off a dramatic move on the defender in front.
+// Defender off to one side: an elastico / side switch round the other side. Defender straight in front, sliding in,
+// or the keeper: the ball is flicked over their head and you hop round them to collect it.
+function trySkillMove(p) {
+  const C = MECH.skill, T = p.team;
+  if (M.skillMove || M.phase !== 'play' || p.charging || p.role === 'keeper') return false;
+  if (T.skillCD > 0) { if (p.human && !p.bubble) bubble(p, `SKILL IN ${Math.ceil(T.skillCD)}s`, 0.8); return false; }
+  const o = skillTarget(p);
+  if (!o) { if (p.human && !p.bubble) bubble(p, 'NOBODY TO BEAT!', 0.8); return false; }
+  const a = Math.atan2(o.y - p.y, o.x - p.x);
+  const fx = Math.cos(a), fy = Math.sin(a), nx = -fy, ny = fx;
+  const d = dist(p.x, p.y, o.x, o.y);
+  const lat = (o.x - p.x) * -Math.sin(p.face) + (o.y - p.y) * Math.cos(p.face); // where the defender stands across your run
+  let side = Math.abs(lat) > 8 ? -Math.sign(lat) : (Math.random() < 0.5 ? 1 : -1); // go round the open side
+  const past = o.r + p.r + 55, wide = o.r + p.r + 30;
+  let ex = o.x + fx * past + nx * side * wide, ey = o.y + fy * past + ny * side * wide;
+  if (ey < p.r + 10 || ey > FH - p.r - 10) { side = -side; ex = o.x + fx * past + nx * side * wide; ey = o.y + fy * past + ny * side * wide; }
+  const blocked = ey < p.r + 10 || ey > FH - p.r - 10 || ex < p.r || ex > FW - p.r;
+  const chip = o.role === 'keeper' || o.state === 'tackle' || o.tCharging || blocked || (d < C.chipRange && Math.abs(lat) < 28);
+  const name = chip ? (o.role === 'keeper' ? 'OVER THE KEEPER!' : pick(['RAINBOW FLICK!', 'OVER THE TOP!', 'SOMBRERO!']))
+    : pick(['ELASTICO!', 'SIDE SWITCH!', 'LA CROQUETA!', 'STEP-OVER SWITCH!']);
+  const S = { p, o, chip, side, t: 0, dur: C.moveTime, sx: p.x, sy: p.y, ex: clamp(ex, p.r, FW - p.r), ey: clamp(ey, p.r + 4, FH - p.r - 4), fx, fy, nx, ny, name, a };
+  if (chip) {
+    // land the ball just behind the defender; the hop takes the same time so you arrive with it
+    const lx = clamp(o.x + fx * (o.r + 70), 30, FW - 30), ly = clamp(o.y + fy * (o.r + 70), 30, FH - 30);
+    S.ex = lx; S.ey = ly;
+    S.mx = (p.x + lx) / 2 + nx * side * (o.r + p.r) * 0.9; S.my = (p.y + ly) / 2 + ny * side * (o.r + p.r) * 0.9; // hop round, not through
+    // the ball's flight is scripted (see updateSkillMove) so it clears a head even in this short, slowed-down move
+    const b = M.ball;
+    releaseBall(p);
+    S.bx = b.x; S.by = b.y;
+    b.vx = b.vy = b.vz = 0; b.spin = 0; b.lob = true; b.shot = null; b.lockP = o; b.lockT = 2; b.passTarget = p; b.passT = 1.5;
+    if (o.role === 'keeper') b.keeperIgnore = o;
+    p.kickAnim = 0.25;
+  }
+  M.skillMove = S;
+  T.skillCD = C.cooldown;
+  p.state = 'skill'; p.stateT = C.moveTime + 0.5; p.invuln = C.moveTime + 0.35; p.charging = false; p.tCharging = false;
+  p.dodgeBuf = 0; p.face = a; p.ghosts.length = 0;
+  M.skillFx = { name, t: 0, life: C.moveTime / C.slowScale + 0.6, team: T };
+  M.hitStop = 0.08; shake(4); excite(1.1); SFX.crowdOoh(1);
+  SFX.tone(160, 0.6, 'sawtooth', 0.12, 60); SFX.noise(0.5, 0.18, 'bandpass', 600, 3000, 0, 2); SFX.whoosh(0.8);
+  if (p.human) Input.rumble(p.human, 220, 0.5, 0.7);
+  say(COMMENTARY.skill, { p: p.name, v: o.name }, 2);
+  if (Math.random() < 0.5) { const w = pick(['OLE!', 'TOO SMOOTH!', 'SEE YOU!', ...T.cap.quips]); bubble(p, w); VOX.say(p, w, 'taunt'); }
+  return true;
+}
+
+function updateSkillMove(dt) {
+  const S = M.skillMove, p = S.p, o = S.o, b = M.ball;
+  S.t += dt;
+  const u = clamp(S.t / S.dur, 0, 1);
+  const px = p.x, py = p.y;
+  if (S.chip) {
+    // hop round the defender on a curve while the ball sails over his head
+    const e = u * u * (3 - 2 * u), q = 1 - e;
+    p.x = q * q * S.sx + 2 * q * e * S.mx + e * e * S.ex; p.y = q * q * S.sy + 2 * q * e * S.my + e * e * S.ey;
+    p.z = Math.sin(u * Math.PI) * 60;
+    p.face = S.a;
+    // ball: up over the defender's head, landing just before you do (unless someone else got to it)
+    if (b.owner && b.owner !== p) S.lost = true;
+    if (!S.lost) {
+    const ub = Math.min(1, u / 0.9), eb = ub;
+    const nbx = lerp(S.bx, S.ex, eb), nby = lerp(S.by, S.ey, eb), nbz = 4 * 125 * ub * (1 - ub);
+    b.vx = (nbx - b.x) / Math.max(dt, 1e-4); b.vy = (nby - b.y) / Math.max(dt, 1e-4); b.vz = 0;
+    b.x = nbx; b.y = nby; b.z = nbz; b.rot += dt * 25;
+    }
+  } else {
+    // elastico: lean hard one way (first third), then whip round the other side of the defender
+    const fake = Math.min(1, u / 0.32), go = clamp((u - 0.32) / 0.68, 0, 1), e = go * go * (3 - 2 * go);
+    const fk = Math.sin(fake * Math.PI) * 26 * (1 - go);
+    p.x = lerp(S.sx, S.ex, e) - S.nx * S.side * fk; p.y = lerp(S.sy, S.ey, e) - S.ny * S.side * fk;
+    p.face = S.a + S.side * 0.5 * Math.sin(go * Math.PI);
+    p.ballLat = u < 0.32 ? -S.side * 16 * Math.sin(fake * Math.PI / 2) : S.side * 18 * Math.sin(Math.min(1, go * 1.6) * Math.PI / 2);
+    if (!b.owner) { b.owner = p; b.lastTouch = p; } // keep it glued through the move
+  }
+  p.vx = (p.x - px) / Math.max(dt, 1e-4); p.vy = (p.y - py) / Math.max(dt, 1e-4);
+  // the defender bites: lunges the wrong way at the fake
+  if (!S.bit && u > 0.28 && canAct(o) && o.role !== 'keeper') {
+    S.bit = true;
+    o.state = 'spin'; o.stateT = MECH.skill.beatenTime; o.charging = false; o.tCharging = false;
+    if (S.chip) { o.vx = S.fx * 40; o.vy = S.fy * 40; } // stops dead, staring up at the ball
+    else { o.vx = -S.nx * S.side * o.speed * 0.8 + S.fx * 60; o.vy = -S.ny * S.side * o.speed * 0.8 + S.fy * 60; }
+    o.expr = 'panic'; o.exprT = 1.2;
+  }
+  if (u >= 1) {
+    M.skillMove = null;
+    p.state = 'normal'; p.z = 0; p.vz = 0; p.ballLat = 0; p.invuln = Math.max(p.invuln, 0.35);
+    p.vx = S.fx * p.speed * 0.9; p.vy = S.fy * p.speed * 0.9; p.face = S.a;
+    if (S.chip && !b.owner && !S.lost) { b.owner = p; b.lastTouch = p; b.z = 0; b.passTarget = null; b.lob = false; b.keeperIgnore = null; b.lockP = null; }
+    floatText(o.x, o.y, 90, pick(['SKINNED!', 'NUTMEG-ISH!', 'SHOOK!', 'COOKED!']), '#e599f7', 30);
+    burst(o.x, o.y, 40, 10, ['#e599f7', '#ffffff', '#ffd43b'], 260, 'spark', 5, 0.5, 400);
+    SFX.cheer(0.7); excite(1.2); shake(5);
+  }
+}
+
+// Afterimages behind a player mid-feint or mid-skill-move (a few past positions, drawn faded).
+function skillGhosts(p, dt) {
+  const on = p.state === 'feint' || p.state === 'skill';
+  if (!on) { if (p.ghosts.length) p.ghosts.length = 0; return; }
+  p.ghostT = (p.ghostT || 0) - dt;
+  if (p.ghostT > 0) return;
+  p.ghostT = p.state === 'skill' ? 0.035 : 0.05;
+  p.ghosts.push({ x: p.x, y: p.y, z: p.z, face: p.face, anim: p.anim });
+  if (p.ghosts.length > (p.state === 'skill' ? 4 : 3)) p.ghosts.shift();
 }
 
 // ---- 4. OFF-BALL TACKLE PENALTY
@@ -795,7 +963,7 @@ function wallEffect(p, nx, ny) {
 
 function updatePlayer(p, dt) {
   p.anim += dt;
-  p.tackleCD -= dt; p.jukeCD -= dt; p.abilityCD -= dt; p.dodgeCD -= dt; if (p.notReadyT) p.notReadyT = Math.max(0, p.notReadyT - dt); p.stretchCD -= dt; p.stretch = Math.max(0, p.stretch - dt); p.invuln -= dt; p.oneTimer -= dt; p.kickAnim -= dt; p.wallCD -= dt;
+  p.tackleCD -= dt; p.jukeCD -= dt; p.abilityCD -= dt; p.dodgeCD -= dt; p.feintCD -= dt; if (p.notReadyT) p.notReadyT = Math.max(0, p.notReadyT - dt); p.stretchCD -= dt; p.stretch = Math.max(0, p.stretch - dt); p.invuln -= dt; p.oneTimer -= dt; p.kickAnim -= dt; p.wallCD -= dt;
   for (const k in p.fx) if (p.fx[k] > 0) p.fx[k] = Math.max(0, p.fx[k] - dt);
   if (p.fx.wave > 0) shockwaveField(p, dt);
   if (p.bubble) { p.bubble.t -= dt; if (p.bubble.t <= 0) p.bubble = null; }
@@ -824,6 +992,18 @@ function updatePlayer(p, dt) {
       if (Math.random() < dt * 40) part({ x: p.x, y: p.y, z: 2, vx: -p.vx * 0.1, vy: -p.vy * 0.1, life: 0.4, max: 0.4, size: 7, color: M.stadium.id === 'kili' ? '#ffffff' : M.stadium.id === 'sahara' ? '#e9c98b' : '#a5d6a7', kind: 'smoke' });
       if (p.stateT <= 0) { p.state = 'recover'; p.stateT = 0.3; }
       break;
+    case 'feint': { // 10. foot-to-foot shimmy: the ball rolls across from one foot to the other
+      p.stateT -= dt; p.feintT += dt;
+      const u = clamp(p.feintT / MECH.skill.feintTime, 0, 1);
+      p.ballLat = -p.feintSide * Math.cos(u * Math.PI) * 15;
+      p.vx *= Math.exp(-3 * dt); p.vy *= Math.exp(-3 * dt);
+      if (p.stateT <= 0) { p.state = 'normal'; p.ballLat = 0; }
+      break;
+    }
+    case 'skill':
+      if (!M.skillMove || M.skillMove.p !== p) { p.state = 'normal'; p.z = 0; p.ballLat = 0; break; } // move cut short
+      skillGhosts(p, dt);
+      return; // 10. driven by updateSkillMove
     case 'recover': case 'juke': case 'dodge':
       p.stateT -= dt;
       if (p.state === 'dodge' && Math.random() < 0.5) part({ x: p.x, y: p.y, z: 30, life: 0.25, max: 0.25, size: 14, color: '#63e6be', kind: 'smoke' });
@@ -854,6 +1034,7 @@ function updatePlayer(p, dt) {
   p.x += p.vx * dt; p.y += p.vy * dt;
   const sp = Math.hypot(p.vx, p.vy);
   p.moving = clamp(sp / 260, 0, 1);
+  skillGhosts(p, dt);
   // walls
   const r = p.r;
   let hitN = null;
@@ -951,7 +1132,7 @@ function contactInteractions(dt) {
   // ball owner validity
   if (b.owner) {
     const o = b.owner;
-    if (o.role !== 'keeper' && !canAct(o) && o.state !== 'juke' && o.state !== 'dodge') { b.owner = null; b.lockP = o; b.lockT = 0.3; }
+    if (o.role !== 'keeper' && !canAct(o) && o.state !== 'juke' && o.state !== 'dodge' && o.state !== 'feint' && o.state !== 'skill') { b.owner = null; b.lockP = o; b.lockT = 0.3; }
   }
   b.lockT -= dt;
   b.pickupInv -= dt;
@@ -1007,15 +1188,16 @@ function contactInteractions(dt) {
 // ---------------------------------------------------------------------------
 function updateBall(dt, frozenPlay) {
   const b = M.ball;
+  if (M.skillMove && M.skillMove.chip && !b.owner && !M.skillMove.lost) return; // 10. flick over the defender: flight driven by updateSkillMove
   const S = M.stadium;
   if (b.owner) {
     const o = b.owner;
     if (o.role === 'keeper') {
       b.x = o.x + Math.cos(o.face) * (o.r * 0.6); b.y = o.y + 4; b.z = 26 + o.z;
     } else {
-      const off = o.r + BALL_R + 1;
-      const tx = o.x + Math.cos(o.face) * off, ty = o.y + Math.sin(o.face) * off;
-      const k = Math.min(1, dt * 28);
+      const off = o.r + BALL_R + 1, lat = o.ballLat || 0; // ballLat: the ball sits by one foot or the other (feints, skill moves)
+      const tx = o.x + Math.cos(o.face) * off - Math.sin(o.face) * lat, ty = o.y + Math.sin(o.face) * off + Math.cos(o.face) * lat;
+      const k = Math.min(1, dt * (lat ? 40 : 28));
       b.x += (tx - b.x) * k; b.y += (ty - b.y) * k; b.z = 0;
     }
     b.vx = o.vx; b.vy = o.vy; b.vz = 0; b.bank = null;
@@ -1394,7 +1576,7 @@ function aiCmd(p, dt) {
     if (aiWantsAbility(p) && Math.random() < 0.55 * D.item) { cmd.ability = true; }
   }
 
-  if (MECH.dodge.enabled && p.dodgeCD <= 0 && tacklerThreat(p) && Math.random() < (D.dodge ?? 0.3 * D.acc)) cmd.dodge = true;
+  if (MECH.dodge.enabled && (b.owner === p ? p.feintCD : p.dodgeCD) <= 0 && tacklerThreat(p) && Math.random() < (D.dodge ?? 0.3 * D.acc)) cmd.dodge = true;
   if (b.owner === p) {
     const dg = dist(p.x, p.y, gx, gy);
     const th = nearestOpp(p);
@@ -1428,6 +1610,8 @@ function aiCmd(p, dt) {
         if (w) { cmd.pass = true; cmd.mx = T.dir * 0.55; cmd.my = tw * 0.85; return cmd; }
       }
       if (th.d < 115 && Math.random() < (D.pass ?? 0.5)) { const m = bestPassTarget(p); if (m) { cmd.pass = true; cmd.passTo = m; return cmd; } }
+      if (MECH.skill.enabled && th.d < MECH.skill.range && T.skillCD <= 0 && Math.random() < (MECH.skill.aiChance[T.diffKey] || 0.1) && skillTarget(p)) { cmd.skill = true; return cmd; }
+      if (MECH.skill.enabled && th.d < 140 && p.feintCD <= 0 && (th.o.x - p.x) * T.dir > 0 && Math.random() < (D.dodge ?? 0.2) * 1.2) { cmd.dodge = true; return cmd; }
       if (th.d < 85 && p.jukeCD <= 0 && Math.random() < 0.35 * D.acc) { cmd.tackle = true; const a = p.face + rand(-1, 1); cmd.mx = Math.cos(a); cmd.my = Math.sin(a); return cmd; }
       if (Math.random() < 0.08) { const m = bestPassTarget(p); if (m && (m.x - p.x) * T.dir > 150) { cmd.pass = true; cmd.passTo = m; return cmd; } }
       p.ai.weave = clamp(p.ai.weave + rand(-0.6, 0.6), -1, 1);
@@ -2094,7 +2278,7 @@ function shockwave(p) {
 // gets the ball tugged off their feet. The user can't have the ball stolen ("glued to the boots").
 // The magnet cuts out while its user is knocked down, spun round (Tendai's tag), dancing, frozen and so on,
 // so it can't rob a rival or park the ball beside someone who can't pick it up. A hop, dodge or slide keeps it on.
-function magnetActive(p) { return p.fx.magnet > 0 && (canAct(p) || p.state === 'juke' || p.state === 'dodge' || p.state === 'tackle'); }
+function magnetActive(p) { return p.fx.magnet > 0 && (canAct(p) || p.state === 'juke' || p.state === 'dodge' || p.state === 'feint' || p.state === 'tackle'); }
 function magnetPull(dt) {
   const C = MAGNET, b = M.ball;
   b.magnetBy = null;
@@ -2383,6 +2567,7 @@ function updateCamera(dt) {
   if (hums.length === 1 && M.phase === 'play') { tx = lerp(b.x, hums[0].x, 0.25); ty = lerp(b.y, hums[0].y, 0.25); }
   if (M.phase === 'cine' && M.cine) { tx = M.cine.p.x; ty = M.cine.p.y; tz = base * 1.5; }
   else if (M.phase === 'hyper' && M.hyper) { tx = M.hyper.p.x; ty = M.hyper.p.y; tz = base * 1.4; }
+  else if (M.skillMove || (M.skillFx && M.skillFx.t < M.skillFx.life - 0.4)) { const sp = M.skillMove ? M.skillMove.p : b; tx = sp.x; ty = sp.y; tz = base * 1.3; } // 10. push in on the skill move
   else if (M.phase === 'goal' && M.phaseT < 2.5) { tz = base * 1.22; }
   else if (b.super) { tz = base * 1.1; }
   else if (M.phase === 'intro') { tx = FW / 2; ty = FH / 2; }

@@ -6,7 +6,7 @@
 //    index.html?mech=dodge            -> ONLY the dodge mechanic is on
 //    index.html?mech=dodge,hyper      -> only dodge + hyper strike
 //    index.html?mech=-hyper,-gear     -> everything EXCEPT hyper strike and gear
-//  Names: dodge, charge, immobilize, offBall, hyper, gear, chaos, keeperPass, wall
+//  Names: dodge, charge, immobilize, offBall, hyper, gear, chaos, keeperPass, wall, skill
 //
 //  Distances are in game units. The pitch is 2070 x 1150 units (FW x FH in game.js); 45 units ~ 1 metre.
 // ============================================================================
@@ -123,6 +123,25 @@ const MECH = {
     selfMaxSpeed: 1150,
     bankMaxDetour: 1.7, // a blocked pass to a teammate goes off the wall if that path is at most this many times longer
     aiChance: 0.35,    // CPU: chance to try a wall pass when pressed near a side wall (scaled by its difficulty accuracy)
+  },
+
+  // 10. SKILL MOVES: a foot-to-foot dribble feint (DODGE with the ball) and a slow-motion highlight move (SKILL)
+  skill: {
+    enabled: true,
+    feintTime: 0.3,     // how long the foot-to-foot shimmy lasts
+    feintCD: 0.5,       // seconds before the next feint (press again to go back the other way)
+    feintSide: 1.35,    // sideways speed of the shimmy vs run speed (exaggerated on purpose)
+    feintForward: 0.8,  // forward speed kept during the shimmy
+    wrongFootRange: 150, // a defender in front and this close can be sent the wrong way...
+    wrongFootChance: 0.55, // ...with this chance per feint
+    wrongFootTime: 0.45, // seconds the wrong-footed defender spins
+    cooldown: 10,       // seconds between slow-motion skill moves (shared by the team)
+    range: 320,         // a defender must be in front of you and this close to pull one off
+    chipRange: 170,     // a defender straight in front and this close (or sliding in, or the keeper) gets the ball chipped over them
+    slowScale: 0.25,    // game speed during the move (0.25 = four times slower)
+    moveTime: 0.42,     // length of the move in game time (about 1.7 real seconds at 0.25)
+    beatenTime: 1.1,    // seconds the beaten defender spins or sits on the floor
+    aiChance: { rookie: 0.03, easy: 0.08, normal: 0.15, hard: 0.22, insane: 0.3 }, // CPU: chance per decision to try one when a defender is close
   },
 };
 
