@@ -6,7 +6,7 @@
 //    index.html?mech=dodge            -> ONLY the dodge mechanic is on
 //    index.html?mech=dodge,hyper      -> only dodge + hyper strike
 //    index.html?mech=-hyper,-gear     -> everything EXCEPT hyper strike and gear
-//  Names: dodge, charge, immobilize, offBall, hyper, gear, chaos, keeperPass, wall, skill
+//  Names: dodge, charge, immobilize, offBall, hyper, gear, chaos, keeperPass, wall, skill, traffic
 //
 //  Distances are in game units. The pitch is 2070 x 1150 units (FW x FH in game.js); 45 units ~ 1 metre.
 // ============================================================================
@@ -123,6 +123,17 @@ const MECH = {
     selfMaxSpeed: 1150,
     bankMaxDetour: 1.7, // a blocked pass to a teammate goes off the wall if that path is at most this many times longer
     aiChance: 0.35,    // CPU: chance to try a wall pass when pressed near a side wall (scaled by its difficulty accuracy)
+  },
+
+  // 11. TRAFFIC: cars and buses on the road along the far touchline; the ball bounces off them (js/town.js)
+  traffic: {
+    enabled: true,
+    bounce: 0.95,      // share of its speed a loose ball keeps when it hits the side of a vehicle (livelier than the boards)
+    carry: 0.25,       // share of the vehicle's own speed the ball picks up along the road
+    minSpeed: 230,     // vehicle speeds (units per second; buses are a little slower)
+    maxSpeed: 360,
+    minGap: 1.6,       // seconds between vehicles entering each lane
+    maxGap: 3.6,
   },
 
   // 10. SKILL MOVES: a foot-to-foot dribble feint (DODGE with the ball) and a slow-motion highlight move (SKILL)
