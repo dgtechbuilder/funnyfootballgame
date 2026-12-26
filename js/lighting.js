@@ -6,7 +6,7 @@
 //    rim   Fill + rim   softer shading (the dark sides are filled in) plus a bright edge light from
 //                       behind on the right that outlines players, heads and the ball
 //    glow  Glow + fog   the ball, goals and power-ups glow, and distance haze tints the far side of
-//                       the pitch and the stands
+//                       the pitch and the town
 //
 //  The look is picked in the pause menu (LIGHTING row) and saved in localStorage as 'monate-lighting'.
 //  The renderer reads the live numbers from LIT (filled in by Lighting.set / Lighting.apply), so the
@@ -47,7 +47,7 @@ const LIT = {
   headDark: -0.22,                     // shade of a head's dark side
   rimW: 0, rimCol: '', rimDir: [0.62, -0.62, 0.48], // edge light from behind on the right (sprite units)
   soft: 1, contact: 1,                 // thrown (soft) and contact shadow strength
-  haze: 1,                             // the original far-side stand shadow
+  haze: 1,                             // the original far-side shadow
   glow: 0, fog: 0,
 };
 
@@ -100,14 +100,14 @@ const Lighting = {
       if (!cv) { cv = this._fogStrip = document.createElement('canvas'); cv.width = 1; cv.height = 64; }
       const c = cv.getContext('2d'), g = c.createLinearGradient(0, 0, 0, 64), d = L.fog.density, rgb = col.join(',');
       c.clearRect(0, 0, 1, 64);
-      g.addColorStop(0, `rgba(${rgb},${(d * 0.55).toFixed(3)})`);   // top of the stands
+      g.addColorStop(0, `rgba(${rgb},${(d * 0.55).toFixed(3)})`);   // top of the town
       g.addColorStop(0.45, `rgba(${rgb},${d.toFixed(3)})`);         // far touchline: thickest
       g.addColorStop(1, `rgba(${rgb},0)`);                          // fades out before midfield
       c.fillStyle = g; c.fillRect(0, 0, 1, 64);
     }
   },
 
-  // ---- fog: one stretched strip from the top of the stands to the near edge of the haze.
+  // ---- fog: one stretched strip from the top of the town to the near edge of the haze.
   // Drawn into the backdrop (before players, ball and goals), so it never hides them.
   drawFog(c) {
     if (!LIT.fog || !this._fogStrip) return;

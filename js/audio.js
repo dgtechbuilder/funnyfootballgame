@@ -142,6 +142,7 @@ const SFX = {
     }
     this.setCrowd(0.22);
   },
+  horn(big) { for (const [f, d] of big ? [[185, 0], [233, 0]] : [[415, 0], [523, 0], [415, 0.16], [523, 0.16]]) this.tone(f, big ? 0.4 : 0.12, 'sawtooth', 0.09, null, d); },
   whistle(long = false) {
     const t = long ? 0.9 : 0.35;
     if (!this.ctx) return;

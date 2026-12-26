@@ -702,6 +702,7 @@ const App = {
       '🦵  TACKLE the ball carrier to steal it. Flatten someone WITHOUT the ball = CHEAP SHOT, and their team gets a power-up.',
       '🌀  JUKE: press TACKLE while you have the ball to spin past defenders.',
       '🧱  WALL PASS: point at a nearby side wall and press PASS. It bounces off and comes back ahead of you.',
+      '🚌  TRAFFIC: on the far side, the ball bounces off passing cars and buses too.',
       '🔥  POWERS: every captain has a silly signature power, every teammate a squad power. Press POWER (Q / LB / L1) when the meter is full.',
       '💨  DODGE (E / RB / R1) just as a tackle arrives for a speed boost. Hold SHOOT or TACKLE and release in the green zone for a perfect one.',
       '🔮  Grab the HYPER ORB, clear the box of defenders, then hold POWER and hit the prompts for a 2-point HYPER STRIKE.',
@@ -1188,6 +1189,7 @@ const App = {
       ['🦵', 'TACKLE', `${L('tackle')} slides in.${MECH.charge.enabled ? ' Hold and release in the green zone for a POWER TACKLE.' : ''} Hit the ball carrier, not someone without the ball!`],
       ['🌀', 'JUKE', `${L('tackle')} while you have the ball spins past defenders.`],
       ...(MECH.wall.enabled ? [['🧱', 'WALL PASS', `Near a side wall, point at it and press ${L('pass')}: the ball bounces off and comes back ahead of you, round the defender. A dotted line shows the path. Blocked passes bank off the wall too.`]] : []),
+      ...(MECH.traffic.enabled ? [['🚌', 'TRAFFIC', 'On the far side the ball rolls out onto the road. Cars and buses knock it back into play, so time a wall pass or a shot to bounce off one.']] : []),
       ...(MECH.dodge.enabled ? [['💨', 'DODGE', (id === 'touch' ? 'Tap DODGE while steering, or swipe across DODGE, to dodge any way.'
         : id.startsWith('pad') ? `Flick the RIGHT STICK any way to dodge that way (or ${L('dodge')} + left stick).`
         : `${L('dodge')} + a direction (either order) dodges that way.`) + ' Time it just as a tackle arrives for a PERFECT DODGE speed boost.']] : []),
