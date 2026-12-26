@@ -68,7 +68,7 @@ Monate Cup is meant to work for players with a weak or patchy connection and a m
 
 ### Loading and offline play
 
-- **One trip for the code:** the build joins the 18 game scripts into one minified file (602 KB of source becomes about 140 KB gzipped). The first visit is about 209 KB in 8 requests, all from the game's own site, with no third-party domains to look up.
+- **One trip for the code:** the build joins the 19 game scripts into one minified file (622 KB of source becomes about 146 KB gzipped). The first visit is about 215 KB in 8 requests, all from the game's own site, with no third-party domains to look up.
 - **Fonts are self-hosted:** no Google Fonts round trips. If they are slow, the game starts with a system font and swaps them in when they arrive.
 - **A loading screen straight away:** it is plain HTML in the page, so it shows before the game script arrives. After 4 seconds it explains the wait, and if the download fails it says so and offers **Try again**.
 - **Plays offline after the first visit:** a service worker (`sw.js`) stores everything the game needs on the device. Later launches start from the device without touching the network, including in airplane mode. The game can also be installed to the home screen (it has a web app manifest).
@@ -82,12 +82,12 @@ Almost all of the frame cost is filling pixels. Blur is the most visible loss, s
 | Level | Canvas resolution | What changes |
 |---|---|---|
 | HIGH | up to 2× (sharp on high-DPI screens) | everything |
-| SHARP | up to 2× | half the crowd (drawn in a few batched fills), no soft grass patches, fewer particles, no glow |
+| SHARP | up to 2× | plainer roofs on the town, no soft grass patches, fewer particles, no glow |
 | MEDIUM | up to 1.5× | as SHARP |
-| LOW | 1× | a third of the crowd, plain grass, fewest particles |
+| LOW | 1× | no shop signs or water tanks in the town, plain grass, fewest particles |
 | LOWEST | 0.75× | as LOW |
 
-The resolution steps only apply to the match scene (pitch, crowd, players). All words, menus and the HUD are always drawn as real text at the screen's full sharpness (up to 2×), so they never go blurry or pixelated on the lower levels.
+The resolution steps only apply to the match scene (pitch, town, players). All words, menus and the HUD are always drawn as real text at the screen's full sharpness (up to 2×), so they never go blurry or pixelated on the lower levels.
 
 - **AUTO (the default)** measures the real frame rate. It steps down when the game runs below about 45 fps and steps back up after a stretch of smooth play. If a step down does not help (for example a 30 Hz screen or battery saver), it undoes it and keeps the nicer picture. The level that worked is remembered for the next launch (as `monate-gfx-level2` in `localStorage`).
 - **Choose it yourself** with the **🖥** button on the title screen and the pause menu (AUTO → HIGH → LOW), or from the URL: `index.html?gfx=low`, `?gfx=high`, `?gfx=auto`.
@@ -99,10 +99,10 @@ Pause a match and use the **💡 LIGHTING** row (click it, press confirm, or LEF
 
 | Look | What you see |
 |---|---|
-| **Flat** | Even light: the block avatars, heads and ball have no light and dark sides, no thrown shadows, no stand shadow over the far side, no glow. Only the small dark spots under players, the ball and the power-up boxes stay, because they show where things in the air are. |
-| **Key light** (default) | The original look: one sun / floodlight from the upper left lights one side of every block and leaves the other darker, players throw a soft shadow, and the main stand shades the far side of the pitch. Drawing is exactly the same as before the looks were added. |
+| **Flat** | Even light: the block avatars, heads and ball have no light and dark sides, no thrown shadows, no shadow over the far side, no glow. Only the small dark spots under players, the ball and the power-up boxes stay, because they show where things in the air are. |
+| **Key light** (default) | The original look: one sun / floodlight from the upper left lights one side of every block and leaves the other darker, players throw a soft shadow, and the town shades the far side of the pitch. Drawing is exactly the same as before the looks were added. |
 | **Fill + rim** | Softer shading (the dark sides are filled in, shadows are lighter) plus a back light from behind on the right that draws a bright edge, warm by day and cool at night, along the outline of each block avatar, its head and the ball. |
-| **Glow + fog** | The ball, the goal posts and crossbars, the power-up boxes, the hyper orb and the magnet and shockwave rings glow, and distance haze in the stadium's sky colour tints the stands and the far side of the pitch. The haze is drawn behind the players, ball and goals, so it never hides them. |
+| **Glow + fog** | The ball, the goal posts and crossbars, the power-up boxes, the hyper orb and the magnet and shockwave rings glow, and distance haze in the stadium's sky colour tints the town and the far side of the pitch. The haze is drawn behind the players, ball and goals, so it never hides them. |
 
 The looks live in `js/lighting.js` (`LIGHTING_LOOKS`, `getLighting()`, `setLighting(id)`, and `Lighting.apply(stadium)`, which the renderer calls each frame). Glows are cached radial sprites added with `lighter` blending, and the fog is one cached gradient strip, so a look costs no `shadowBlur` and allocates nothing per frame. On LOW graphics the goal-post glow and the glowing rings under power-ups are skipped. The other team art styles (anime, clay, comic and so on) keep their own painted shading; the voxel style and the original blocky avatars follow the looks.
 
@@ -248,6 +248,17 @@ The side walls are part of the pitch, like in five-a-side. Use them to get the b
 - The CPU uses wall passes too when it gets squeezed against a wall.
 
 The tuning numbers (bounce, range, how far ahead it comes back, CPU chance) live in `wall` in `js/config.js`.
+
+### Road, town and traffic
+
+There are no stands. A road runs along the far touchline with a small town behind it, and each stadium has its own houses, trees and vehicles (danfos in Lagos, snowy roofs on Kilimanjaro, hover-buses at the Launchpad).
+
+- The low rail stops players, but the ball rolls under it onto the road.
+- **Cars, taxis, pickups, minibuses and buses bounce the ball back.** A loose ball picks up some of the vehicle's speed, can bounce off a roof, and gets knocked on if it is run into. When nothing is passing, it comes back off the sponsor boards behind the road.
+- **Wall passes and bank passes on that side use the traffic:** the dotted line works out which vehicle will be there when the ball arrives and outlines it.
+- The road slopes towards the pitch, so the ball always rolls back into play.
+
+The tuning numbers (bounce, vehicle speeds, how busy the road is) live in `traffic` in `js/config.js`; `?mech=-traffic` puts a plain wall back on the touchline and empties the road. The towns are set per stadium in `town` in `js/data.js`.
 
 ### Special powers
 
@@ -425,7 +436,7 @@ To change a team's style, set `style` on its captain in `js/data.js` (the names 
 | Item and power use | 0.15 | 0.4 | 0.85 | 1.25 | 1.7 |
 | Marking radius | 120 | 200 | 300 | 380 | 460 |
 
-Nine systems can each be switched off. All their numbers and on/off flags live in **`js/config.js`**:
+Ten systems can each be switched off. All their numbers and on/off flags live in **`js/config.js`**:
 
 - timed dodge
 - charged tackles and shots
@@ -436,6 +447,7 @@ Nine systems can each be switched off. All their numbers and on/off flags live i
 - pitch chaos (animals and events)
 - keeper distribution
 - wall play (wall passes and bank passes)
+- traffic (cars and buses the ball bounces off)
 
 To test one mechanic on its own without editing code, add it to the URL:
 
@@ -445,7 +457,7 @@ To test one mechanic on its own without editing code, add it to the URL:
 | `index.html?mech=dodge,hyper` | only dodge and hyper strike are on |
 | `index.html?mech=-hyper,-gear` | everything except hyper strike and gear is on |
 
-Names: `dodge`, `charge`, `immobilize`, `offBall`, `hyper`, `gear`, `chaos`, `keeperPass`, `wall`.
+Names: `dodge`, `charge`, `immobilize`, `offBall`, `hyper`, `gear`, `chaos`, `keeperPass`, `wall`, `traffic`.
 
 **Balance note:** with everything on, a 3-minute match has around 15–19 goals. The main things to change in `js/config.js`:
 
@@ -465,7 +477,7 @@ Names: `dodge`, `charge`, `immobilize`, `offBall`, `hyper`, `gear`, `chaos`, `ke
 | `index.html` | Page shell, loading screen, self-hosted fonts and service-worker registration; loads the scripts in order |
 | `sw.js` | Service worker: stores the game for offline play and handles updates |
 | `tools/build.mjs` | Build for the published site: one minified, content-hashed script, plus the service worker's file list |
-| `js/perf.js` | Adaptive graphics quality (resolution, crowd, grass, particles), driven by the measured frame rate |
+| `js/perf.js` | Adaptive graphics quality (resolution, town detail, grass, particles), driven by the measured frame rate |
 | `js/lighting.js` | The four lighting looks (Flat, Key light, Fill + rim, Glow + fog): the look table, the saved choice and the glow and fog helpers the renderer uses |
 | `js/config.js` | Tunable numbers and on/off flags for the add-on mechanics, gear definitions, `?mech=` URL toggles |
 | `js/data.js` | Captains, signature and squad powers, stadiums, items, names, keeper antics and commentary |
@@ -476,8 +488,9 @@ Names: `dodge`, `charge`, `immobilize`, `offBall`, `hyper`, `gear`, `chaos`, `ke
 | `js/draw.js` | Drawing helpers, the ball, and the blocky Roblox-style characters (flat-shaded 3D boxes that turn with the player) |
 | `js/styles.js` | The team art styles: a light 3D rig (hips, knees, feet, shoulders, elbows, hands) projected with the camera, and how each style paints limbs, torso and head |
 | `js/game.js` | Match simulation: physics, AI, keepers, tackles, dodges, shots, super and hyper strikes, powers, items, hazards, gear |
+| `js/town.js` | The road, traffic and town: vehicle movement, the ball bouncing off cars, buses and boards, and drawing the houses, trees and vehicles |
 | `js/chaos.js` | Animal behaviours and the random obstacle and helper events, tied into power-ups |
-| `js/render.js` | Perspective camera, stadiums, crowd, pitch, entities, effects, meters and HUD |
+| `js/render.js` | Perspective camera, stadiums, pitch, entities, effects, meters and HUD |
 | `js/main.js` | Clickable menus, controller setup and remap wizard, pause (controls remapping and How to Play), results, and the main loop |
 | `js/characters.js` | The Characters gallery and the suggest-a-character form |
 | `js/cup.js` | Cup mode: the draw, the bracket screen, rising CPU heat per round, simulated CPU ties, and the saved cup and trophy count |

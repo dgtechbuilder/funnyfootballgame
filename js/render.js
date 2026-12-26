@@ -1,5 +1,5 @@
 // ============================================================================
-//  MATCH RENDERING: stadium, crowd, pitch, goals, entities, FX, HUD
+//  MATCH RENDERING: stadium, pitch, goals, entities, FX, HUD
 // ============================================================================
 
 let VW = 1280, VH = 720, CZ = 1, CX = 0, CY = 0, SHX = 0, SHY = 0;
@@ -65,7 +65,7 @@ function renderMatch(screen) {
   }
   if (S.id === 'afronaut') {
     // rocket on the launchpad
-    const rx = PX(FW * 0.18, -420), ry = PY(-420, 200);
+    const rx = PX(FW * 0.18, -420), ry = PY(-420, 120);
     c.fillStyle = '#e8e8f0'; rrect(c, rx - 14 * CZ, ry - 90 * CZ, 28 * CZ, 90 * CZ, 12 * CZ); c.fill();
     c.fillStyle = '#198a00'; c.fillRect(rx - 14 * CZ, ry - 50 * CZ, 28 * CZ, 8 * CZ); c.fillStyle = '#ef7d00'; c.fillRect(rx - 14 * CZ, ry - 42 * CZ, 28 * CZ, 8 * CZ);
     c.fillStyle = '#de2010'; c.beginPath(); c.moveTo(rx - 14 * CZ, ry - 80 * CZ); c.lineTo(rx, ry - 115 * CZ); c.lineTo(rx + 14 * CZ, ry - 80 * CZ); c.fill();
@@ -77,11 +77,11 @@ function renderMatch(screen) {
   }
   if (S.id === 'mara' || S.id === 'sahara') {
     // the big African sun + skyline
-    const sx = VW * 0.75, sy = PY(-330, 250);
+    const sx = VW * 0.75, sy = PY(-400, 190);
     const sg = c.createRadialGradient(sx, sy, 10, sx, sy, 140 * CZ);
     sg.addColorStop(0, 'rgba(255,240,180,1)'); sg.addColorStop(0.35, 'rgba(255,170,60,0.9)'); sg.addColorStop(1, 'rgba(255,140,40,0)');
     c.fillStyle = sg; c.beginPath(); c.arc(sx, sy, 140 * CZ, 0, TAU); c.fill();
-    const base = PY(-260, 230);
+    const base = PY(-400, 90);
     if (S.id === 'mara') {
       for (let i = 0; i < 5; i++) { // acacia silhouettes
         const ax = ((i * 331) % VW) + 40, ay = base - 6;
@@ -102,16 +102,18 @@ function renderMatch(screen) {
       circle(c, x, y, 26, c.fillStyle); circle(c, x + 26, y + 6, 22, c.fillStyle); circle(c, x - 24, y + 8, 18, c.fillStyle);
     }
     {
-      c.fillStyle = '#9fc9e6'; c.beginPath(); c.moveTo(0, PY(-260, 230));
-      for (let i = 0; i <= 10; i++) c.lineTo(i / 10 * VW, PY(-260, 230) - (i % 2 ? 90 : 20) * CZ);
-      c.lineTo(VW, PY(-260, 230)); c.fill();
+      c.fillStyle = '#9fc9e6'; c.beginPath(); c.moveTo(0, PY(-400, 90));
+      for (let i = 0; i <= 10; i++) c.lineTo(i / 10 * VW, PY(-400, 90) - (i % 2 ? 90 : 20) * CZ);
+      c.lineTo(VW, PY(-400, 90)); c.fill();
     }
   }
 
-  drawStands(c);
+  drawTown(c); // houses, road and street lights (js/town.js)
+  drawBoards(c);
   drawPitch(c);
+  drawSideTrees(c);
   drawWallsBack(c);
-  Lighting.drawFog(c); // Glow + fog look: distance haze over the stands and the far side, behind everything that matters
+  Lighting.drawFog(c); // Glow + fog look: distance haze over the town and the far side, behind everything that matters
   drawGoalBack(c, 0); drawGoalBack(c, 1);
   c = Scene.mid(screen); // backdrop done (ad boards, pitch logo): everything else goes in front of it
 
@@ -185,9 +187,11 @@ function renderMatch(screen) {
     }
   }
   // 9. wall pass guide: a human with the ball pointing at a nearby side wall sees where PASS would send it
+  M.traffic.aim = null;
   if (b.owner && b.owner.human && MECH.wall.enabled && !b.owner.charging) {
     const p = b.owner, dev = Input.devices[p.human], w = dev && wallPassPlan(p, dev.mx, dev.my);
     if (w) {
+      M.traffic.aim = w.v || null;
       c.save(); c.setLineDash([8 * CZ, 7 * CZ]); c.lineDashOffset = -M.time * 90 * CZ;
       c.strokeStyle = 'rgba(165,255,214,0.75)'; c.lineWidth = 3 * CZ;
       c.beginPath(); c.moveTo(PX(b.x, b.y), PY(b.y, 2)); c.lineTo(PX(w.hx, w.hy), PY(w.hy, 2)); c.lineTo(PX(w.tx, w.ty), PY(w.ty, 2)); c.stroke();
@@ -224,6 +228,8 @@ function renderMatch(screen) {
       if (e.type === 'invader') D.push({ y: e.y, f: () => drawNPC(c, 'invader', PX(e.x, e.y), PY(e.y), KZ(e.y), e.face || 0, e.t, e.downT > 0 ? 0 : 1, { down: e.downT > 0, armsUp: e.carry, expr: e.downT > 0 ? 'hurt' : 'happy' }) });
       if (e.type === 'dustdevil') D.push({ y: e.y, f: () => drawDustDevil(c, e) });
     }  }
+  for (const v of M.traffic.cars) D.push({ y: v.y - ROAD.halfW, f: () => drawVehicle(c, v) }); // sorted by its far side, so a ball on the roof is in front
+  if (roadOpen()) D.push({ y: 0, f: () => drawRail(c) });
   D.push({ y: GY1, f: () => { drawGoalFront(c, 0); drawGoalFront(c, 1); } });
   D.sort((a, q) => a.y - q.y);
   for (const d of D) d.f();
@@ -269,67 +275,6 @@ function renderMatch(screen) {
 }
 
 // ---------------------------------------------------------------------------
-function drawStands(c) {
-  const S = M.stadium;
-  // stand structure (top)
-  const xa = -GOAL_D - 300, xb = FW + GOAL_D + 300;
-  quad(c, [P3(xa, -20, WALL_H), P3(xb, -20, WALL_H), P3(xb, -300, 290), P3(xa, -300, 290)], shade(S.wallDark, -0.35));
-  for (let r = 0; r < 8; r++) {
-    const y = -40 - r * 30, z = WALL_H + r * 26;
-    quad(c, [P3(xa, y, z), P3(xb, y, z), P3(xb, y, z + 4), P3(xa, y, z + 4)], 'rgba(255,255,255,0.06)');
-  }
-  // side stands
-  for (const sd of [-1, 1]) {
-    const x0 = sd < 0 ? -GOAL_D - 40 : FW + GOAL_D + 40, x1 = sd < 0 ? -GOAL_D - 240 : FW + GOAL_D + 240;
-    quad(c, [P3(x0, -20, WALL_H), P3(x0, FH + 60, WALL_H), P3(x1, FH + 60, 150), P3(x1, -20, 150)], shade(S.wallDark, -0.4));
-  }
-  drawCrowd(c, false);
-}
-function drawCrowd(c, near) {
-  const step = Perf.q.crowd;
-  if (step > 1) { drawCrowdLite(c, near, step); return; }
-  const ex = M.crowdExcite, t = M.time;
-  for (const f of M.crowd) {
-    if (!!f.near !== near) continue;
-    const jump = Math.max(0, Math.sin(t * 9 + f.ph)) * 7 * ex;
-    const x = PX(f.x, f.y, f.z + jump), y = PY(f.y, f.z + jump);
-    if (x < -20 || x > VW + 20 || y < -20 || y > VH + 20) continue;
-    const s = KZ(f.y) * f.s;
-    c.fillStyle = f.col; c.fillRect(x - 6 * s, y - 12 * s, 12 * s, 12 * s);
-    c.fillStyle = f.skin; c.beginPath(); c.arc(x, y - 17 * s, 5 * s, 0, TAU); c.fill();
-    if (ex > 0.6) { c.fillRect(x - 8 * s, y - 26 * s, 2.5 * s, 12 * s); c.fillRect(x + 5.5 * s, y - 26 * s, 2.5 * s, 12 * s); }
-    if (f.sign) { c.fillStyle = '#fff'; c.fillRect(x - 11 * s, y - 38 * s, 22 * s, 13 * s); c.fillStyle = f.col; c.fillRect(x - 9 * s, y - 35 * s, 18 * s, 3 * s); }
-  }
-}
-
-// Low-quality crowd: every `step`-th fan, a bit bigger, drawn as one batched fill per colour
-// instead of two or three fills per fan. Same layout and bounce, a fraction of the cost.
-const _crowdBatch = new Map();
-function drawCrowdLite(c, near, step) {
-  const ex = M.crowdExcite, t = M.time, arms = ex > 0.6, grow = 1 + (step - 1) * 0.18;
-  for (const v of _crowdBatch.values()) v.length = 0;
-  const add = (col, a) => { let v = _crowdBatch.get(col); if (!v) _crowdBatch.set(col, v = []); v.push(a); };
-  const cr = M.crowd;
-  for (let i = 0; i < cr.length; i += step) {
-    const f = cr[i];
-    if (!!f.near !== near) continue;
-    const jump = Math.max(0, Math.sin(t * 9 + f.ph)) * 7 * ex;
-    const x = PX(f.x, f.y, f.z + jump), y = PY(f.y, f.z + jump);
-    if (x < -20 || x > VW + 20 || y < -20 || y > VH + 20) continue;
-    const s = KZ(f.y) * f.s * grow;
-    add(f.col, [x - 6 * s, y - 12 * s, 12 * s, 12 * s]);
-    add(f.skin, [x - 4.5 * s, y - 21.5 * s, 9 * s, 9 * s]); // square-ish head: the crowd is blocky anyway
-    if (arms) { add(f.skin, [x - 8 * s, y - 26 * s, 2.5 * s, 12 * s]); add(f.skin, [x + 5.5 * s, y - 26 * s, 2.5 * s, 12 * s]); }
-    if (f.sign) add('#fff', [x - 11 * s, y - 38 * s, 22 * s, 13 * s]);
-  }
-  for (const [col, v] of _crowdBatch) {
-    if (!v.length) continue;
-    c.fillStyle = col; c.beginPath();
-    for (const r of v) c.rect(r[0], r[1], r[2], r[3]);
-    c.fill();
-  }
-}
-
 // Light, cheap grass detail: soft lighter/darker patches, worn goalmouths and centre spot, and a sprinkle
 // of tiny tufts. Positions are generated once per stadium (seeded) and drawn as a handful of flat fills.
 let _grass = null;
@@ -428,7 +373,7 @@ function drawPitch(c) {
   drawPitchLight(c, S);
 }
 
-// Depth over the pitch: the far side sits in light haze and in the shadow of the main stand.
+// Depth over the pitch: the far side sits in light haze and in the shadow of the town.
 // One translucent fill over the far third only. (A version that also lit the whole pitch, added floodlight
 // pools and a full-screen vignette cost more than the players themselves at 2x resolution, which made AUTO
 // graphics drop the resolution and blurred the whole game.)
@@ -441,19 +386,9 @@ function drawPitchLight(c, S) {
   quad(c, [P3(xa, 0), P3(xb, 0), P3(xb, depth), P3(xa, depth)], g);
 }
 
-function drawWallsBack(c) {
+function drawWallsBack(c) { // the far side's boards and rail are in js/town.js
   const S = M.stadium;
   const xa = -GOAL_D - 40, xb = FW + GOAL_D + 40;
-  quad(c, [P3(xa, 0, 0), P3(xb, 0, 0), P3(xb, 0, WALL_H), P3(xa, 0, WALL_H)], S.wallDark);
-  quad(c, [P3(xa, 0, WALL_H - 6), P3(xb, 0, WALL_H - 6), P3(xb, 0, WALL_H), P3(xa, 0, WALL_H)], S.wall);
-  // sponsor boards
-  const n = 6, sw = FW / n;
-  for (let i = 0; i < n; i++) {
-    const cx = sw * (i + 0.5);
-    const [x, y] = P3(cx, 0, WALL_H * 0.42);
-    if (x < -200 || x > VW + 200) continue;
-    text(c, SPONSORS[(i + Math.floor(M.time / 6)) % SPONSORS.length], x, y, 19 * CZ, i % 2 ? '#ffffff' : S.wall, 'center', 'rgba(0,0,0,0.5)', 3);
-  }
   // side walls next to goals
   for (const gx of [0, FW]) {
     const bx = gx === 0 ? -GOAL_D - 40 : FW + GOAL_D + 40;
@@ -464,16 +399,17 @@ function drawWallsBack(c) {
     quad(c, [P3(bx, GY0 - 30, 0), P3(bx, GY1 + 30, 0), P3(bx, GY1 + 30, WALL_H + 30), P3(bx, GY0 - 30, WALL_H + 30)], shade(S.wallDark, -0.2));
   }
   if (S.wallFx === 'zap') {
+    const fz = (roadOpen() ? ROAD.railH : WALL_H) + 3;
     c.strokeStyle = S.wall; c.globalAlpha = 0.5 + 0.3 * Math.sin(M.time * 30); c.lineWidth = 2;
-    c.beginPath(); const [ax, ay] = P3(xa, 0, WALL_H + 3); c.moveTo(ax, ay);
-    for (let x = xa; x <= xb; x += 40) { const [px, py] = P3(x, 0, WALL_H + 3 + rand(-3, 3)); c.lineTo(px, py); }
+    c.beginPath(); const [ax, ay] = P3(xa, 0, fz); c.moveTo(ax, ay);
+    for (let x = xa; x <= xb; x += 40) { const [px, py] = P3(x, 0, fz + rand(-3, 3)); c.lineTo(px, py); }
     c.stroke(); c.globalAlpha = 1;
   }
 }
 function drawWallFront(c) {
   const S = M.stadium;
   const xa = -GOAL_D - 40, xb = FW + GOAL_D + 40;
-  quad(c, [P3(xa - 400, FH + 20, 0), P3(xb + 400, FH + 20, 0), P3(xb + 400, FH + 260, -120), P3(xa - 400, FH + 260, -120)], shade(S.wallDark, -0.45));
+  quad(c, [P3(xa - 900, FH + 60), P3(xb + 900, FH + 60), P3(xb + 900, FH + 130), P3(xa - 900, FH + 130)], S.town.pavement);
   c.globalAlpha = 0.82;
   quad(c, [P3(xa, FH, 0), P3(xb, FH, 0), P3(xb, FH, WALL_H * 0.5), P3(xa, FH, WALL_H * 0.5)], S.wallDark);
   quad(c, [P3(xa, FH, WALL_H * 0.5 - 4), P3(xb, FH, WALL_H * 0.5 - 4), P3(xb, FH, WALL_H * 0.5), P3(xa, FH, WALL_H * 0.5)], S.wall);
@@ -484,7 +420,6 @@ function drawWallFront(c) {
     c.strokeStyle = '#2b2f12'; c.lineWidth = 1.5; for (let k = 0; k < 6; k++) { c.beginPath(); c.moveTo(px + (k - 3) * 14 * CZ, py - 20 * CZ); c.lineTo(px + (k - 3) * 14 * CZ + 6, py - 34 * CZ); c.stroke(); }
   }
   if (S.wallFx === 'sand') for (let x = -40; x < FW + 60; x += 110) { const [px, py] = P3(x, FH + 8, 0); ellipse(c, px, py - 8 * CZ, 66 * CZ, 22 * CZ, '#e9c98b'); ellipse(c, px - 10 * CZ, py - 14 * CZ, 40 * CZ, 10 * CZ, '#f5deb3'); }
-  drawCrowd(c, true);
   if (S.wallFx === 'snow') for (let x = -40; x < FW + 60; x += 90) { const [px, py] = P3(x, FH + 8, 0); ellipse(c, px, py - 6 * CZ, 52 * CZ, 16 * CZ, '#ffffff'); }
 }
 

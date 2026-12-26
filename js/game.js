@@ -96,13 +96,13 @@ function newMatch(cfg) {
     cam: { x: FW / 2, y: FH / 2, zoom: 1, tx: FW / 2, ty: FH / 2, tz: 1 },
     shake: 0, hitStop: 0, slowmo: 1, blackout: 0, orb: null, nextOrb: MECH.hyper.firstSpawn, hyper: null, notice: null, flash: 0, flashCol: '#fff',
     banner: null, bigText: null, comm: { text: '', t: 0, shown: 0, pri: 0 }, commCD: 0, idleT: 12,
-    nextBox: rand(6, 9), nextHazard: rand(11, 15), crowdExcite: 0.2, crowd: null, kickTeam: rand() < 0.5 ? 0 : 1,
+    nextBox: rand(6, 9), nextHazard: rand(11, 15), kickTeam: rand() < 0.5 ? 0 : 1,
     pens: null, cine: null, lastScorer: null, goalTeam: null, demo: !!cfg.demo, skillMove: null, skillFx: null,
   };
   M.all = [...t0.players, ...t1.players, t0.keeper, t1.keeper];
   M.outfield = [...t0.players, ...t1.players];
   M.ball = { x: FW / 2, y: FH / 2, z: 0, vx: 0, vy: 0, vz: 0, owner: null, lastTouch: null, rot: 0, spin: 0, shot: null, passTarget: null, passT: 0, passFrom: null, lockP: null, lockT: 0, super: null, trail: [], keeperIgnore: null, pickupInv: 0, magnetBy: null };
-  buildCrowd();
+  buildTraffic(); // cars and buses on the road (js/town.js)
   resetKickoff(M.kickTeam);
   return M;
 }
@@ -173,7 +173,7 @@ function say(lines, vars = {}, pri = 1) {
 }
 function shake(a) { M.shake = Math.max(M.shake, a); }
 function flash(a, col = '#fff') { M.flash = Math.max(M.flash, a); M.flashCol = col; }
-function excite(a) { M.crowdExcite = Math.min(1.5, Math.max(M.crowdExcite, a)); SFX.setCrowd(0.05 + a * 0.18); }
+function excite(a) { SFX.setCrowd(0.05 + a * 0.18); }
 
 // ---------------------------------------------------------------------------
 //  Main update
@@ -182,7 +182,6 @@ function updateMatch(dt) {
   M.time += dt;
   M.shake = Math.max(0, M.shake - dt * 30);
   M.flash = Math.max(0, M.flash - dt * 2.5);
-  M.crowdExcite += (0.2 - M.crowdExcite) * Math.min(1, dt * 0.5);
   M.commCD -= dt;
   if (M.comm.t > 0) { M.comm.t -= dt; M.comm.shown += dt * 55; }
   if (M.bigText) { M.bigText.t += dt; if (M.bigText.t > M.bigText.life) M.bigText = null; }
@@ -197,6 +196,7 @@ function updateMatch(dt) {
   else if (M.phase !== 'cine' && M.phase !== 'pens') M.slowmo += (1 - M.slowmo) * Math.min(1, dt * (M.phase === 'goal' ? 0.9 : 2.5));
   if (M.skillFx) { M.skillFx.t += dt; if (M.skillFx.t > M.skillFx.life) M.skillFx = null; }
   const sdt = dt * M.slowmo;
+  updateTraffic(sdt);
 
   switch (M.phase) {
     case 'intro':
@@ -815,7 +815,7 @@ function pass(p, cmd) {
   }
   if (bank) {
     // 9. lane blocked but the wall is free: bank it off the side wall around the opponent
-    const sp = clamp(380 + bank.path * 1.35, 520, 1250);
+    const sp = bankSpeed(bank.path);
     const ux = bank.mx - b.x, uy = bank.my - b.y, ul = Math.hypot(ux, uy) || 1;
     b.vx = ux / ul * sp; b.vy = uy / ul * sp; b.vz = 20; b.lob = false;
     b.bank = { e: MECH.wall.bankBounce, by: p, self: false, tx: bank.tx, ty: bank.ty, hit: false };
@@ -842,8 +842,7 @@ function pass(p, cmd) {
 // ---------------------------------------------------------------------------
 // Aim a ground ball from (sx, sy) so that, after one bounce off the top or bottom wall, it rolls through (tx, ty).
 // The wall keeps only `e` of the speed into it, so the aim point is mirrored at (distance / e) behind the wall.
-function bankRoute(sx, sy, tx, ty, top, e) {
-  const Wy = top ? BALL_R : FH - BALL_R;
+function bankRoute(sx, sy, tx, ty, top, e, Wy = top ? BALL_R : FH - BALL_R) {
   const a = Math.abs(sy - Wy), c = Math.abs(ty - Wy) / e;
   if (a + c < 20) return null;
   const hx = sx + (tx - sx) * a / (a + c);
@@ -861,13 +860,14 @@ function laneClear(T, ax, ay, bx, by, t0 = 0.1, t1 = 0.9, pad = 16) {
   }
   return true;
 }
+const bankSpeed = path => clamp(380 + path * 1.35, 520, 1250); // how hard a bank pass is hit
 // A blocked pass to a teammate: the shortest clear route off either side wall, if it isn't a huge detour.
 function bankPassRoute(T, sx, sy, tx, ty, d) {
   const W = MECH.wall;
   if (!W.enabled) return null;
   let best = null;
   for (const top of [true, false]) {
-    const r = bankRoute(sx, sy, tx, ty, top, W.bankBounce);
+    const r = top ? farSideRoute(sx, sy, tx, ty, W.bankBounce, bankSpeed) : bankRoute(sx, sy, tx, ty, false, W.bankBounce);
     if (!r || r.path > d * W.bankMaxDetour) continue;
     if (!laneClear(T, sx, sy, r.hx, r.hy, 0.1, 1) || !laneClear(T, r.hx, r.hy, tx, ty, 0, 0.88)) continue;
     if (!best || r.path < best.path) best = r;
@@ -895,11 +895,12 @@ function wallPassPlan(p, mx, my) {
   const tx = clamp(p.x + sx * (W.selfAhead + a * 0.6), 70, FW - 70);
   if (Math.abs(tx - p.x) < 150) return null; // squeezed into a corner: no room for it to come back
   const ty = clamp(p.y + (top ? 24 : -24), 40, FH - 40);
-  const r = bankRoute(b.x, b.y, tx, ty, top, W.bankBounce);
-  if (!r) return null;
   // time it to the run: the ball should cover its path in about the time you take to reach the target
   const run = Math.abs(tx - p.x) / (p.speed * 0.95), k = 1.05 * M.stadium.ballFric;
-  r.speed = clamp(r.path * k / (1 - Math.exp(-k * run)), W.selfMinSpeed, W.selfMaxSpeed);
+  const speedFor = path => clamp(path * k / (1 - Math.exp(-k * run)), W.selfMinSpeed, W.selfMaxSpeed);
+  const r = top ? farSideRoute(b.x, b.y, tx, ty, W.bankBounce, speedFor) : bankRoute(b.x, b.y, tx, ty, false, W.bankBounce);
+  if (!r) return null;
+  r.speed = speedFor(r.path);
   return r;
 }
 function wallPass(p, r) {
@@ -1213,7 +1214,7 @@ function updateBall(dt, frozenPlay) {
       const k = Math.min(1, dt * (lat ? 40 : 28));
       b.x += (tx - b.x) * k; b.y += (ty - b.y) * k; b.z = 0;
     }
-    b.vx = o.vx; b.vy = o.vy; b.vz = 0; b.bank = null;
+    b.vx = o.vx; b.vy = o.vy; b.vz = 0; b.bank = null; b.offV = null;
     b.rot += Math.hypot(o.vx, o.vy) * dt * 0.06;
     b.trail.length = 0;
     clampBallToField(b, true);
@@ -1243,6 +1244,8 @@ function updateBall(dt, frozenPlay) {
   if (sp > 650 || b.super) { b.trail.push({ x: b.x, y: b.y, z: b.z }); if (b.trail.length > 14) b.trail.shift(); }
   else if (b.trail.length) b.trail.shift();
   if (sp > 1600 && Math.random() < dt * 40) part({ x: b.x, y: b.y, z: b.z, life: 0.35, max: 0.35, size: 7, color: '#ffb703', kind: 'flame' });
+  if (b.y < BALL_R && roadOpen()) { updateRoadBall(b, dt); return; } // out on the road (js/town.js)
+  b.roadT = 0; b.hopV = null;
   clampBallToField(b, false);
 }
 
@@ -1291,14 +1294,15 @@ function clampBallToField(b, owned) {
   if (b.y > FH - R) { b.y = FH - R; if (b.vy > 0) { b.vy = -b.vy * sideBounce(b); wallBallFx(b); } }
 }
 // how much of its speed into a side wall the ball keeps: a deliberate wall pass comes back livelier
-function sideBounce(b) {
+function sideBounce(b, v = null) { // v: the car or bus it came off, if any
   const W = MECH.wall;
   if (!b.bank || b.bank.hit || !W.enabled) return W.bounce;
   b.bank.hit = true;
   const by = b.bank.by;
   burst(b.x, b.y, 18, 10, ['#a5ffd6', '#ffffff', M.stadium.wall], 260, 'spark', 4, 0.35, 0);
-  floatText(b.x, b.y, 70, b.bank.self ? 'OFF THE WALL!' : 'BANK PASS!', '#a5ffd6', 24);
-  if (by && b.bank.self && Math.random() < 0.35) say(COMMENTARY.wall, { p: by.name });
+  floatText(b.x, b.y, 70, v ? `OFF THE ${VEHICLES[v.kind].name.toUpperCase()}!` : b.bank.self ? 'OFF THE WALL!' : 'BANK PASS!', '#a5ffd6', 24);
+  if (by && v && Math.random() < 0.5) say(COMMENTARY.traffic, { p: by.name, v: VEHICLES[v.kind].name });
+  else if (by && b.bank.self && Math.random() < 0.35) say(COMMENTARY.wall, { p: by.name });
   return b.bank.e;
 }
 function wallBallFx(b) {
@@ -1339,6 +1343,7 @@ function scoreGoal(team) {
   M.bigText = { str: own ? 'OWN GOAL!' : (sup && sup.points > 1 ? `HYPER GOAL +${sup.points}!` : golden ? 'GOLDEN GOAL!' : 'GOOOAL!'), sub: own ? `${scorer.name} is in disgrace!` : `${scorer.name} — ${team.name}`, t: 0, life: 3.4, color: own ? '#ff8787' : (golden ? '#ffd84a' : '#ffffff'), team };
   if (own) say(COMMENTARY.ownGoal, { p: scorer.name, t: team.name }, 3);
   else if (sup) say(COMMENTARY.superGoal, { p: scorer.name, s: sup.name }, 3);
+  else if (b.offV) say(COMMENTARY.trafficGoal, { p: scorer.name, v: b.offV }, 3);
   else say(COMMENTARY.goal, { p: scorer.name, t: team.name, o: conceded.name }, 3);
   const shout = own ? pick(VOICE_LINES.ownGoal) : pick(scorer.role === 'captain' ? [...scorer.team.cap.quips, ...VOICE_LINES.goal] : VOICE_LINES.goal);
   bubble(scorer, shout, 2.5);
@@ -2602,27 +2607,4 @@ function updateCamera(dt) {
   const minX = -GOAL_D - 60 + halfW * 0.8, maxX = FW + GOAL_D + 60 - halfW * 0.8 + c.offX;
   c.x = minX > maxX ? FW / 2 : clamp(c.x, minX, maxX);
   c.y = clamp(c.y, FH * 0.3, FH * 0.75);
-}
-
-// ---------------------------------------------------------------------------
-//  Crowd generation
-// ---------------------------------------------------------------------------
-function buildCrowd() {
-  const S = M.stadium, cr = [];
-  for (let row = 0; row < 8; row++) {
-    const y = -40 - row * 30, z = WALL_H + 10 + row * 26;
-    for (let x = -GOAL_D - 260; x < FW + GOAL_D + 260; x += 21) cr.push({ x: x + rand(-5, 5) + (row % 2) * 10, y, z, col: pick(S.crowd), skin: pick(SKINS), ph: rand(0, TAU), s: rand(0.85, 1.15), sign: Math.random() < 0.04 });
-  }
-  for (const side of [-1, 1]) {
-    for (let col = 0; col < 5; col++) {
-      const x = side < 0 ? -GOAL_D - 70 - col * 32 : FW + GOAL_D + 70 + col * 32, z = 20 + col * 26;
-      for (let y = -20; y < FH + 40; y += 24) cr.push({ x, y: y + rand(-4, 4), z, col: pick(S.crowd), skin: pick(SKINS), ph: rand(0, TAU), s: rand(0.85, 1.15), sign: Math.random() < 0.03 });
-    }
-  }
-  for (let row = 0; row < 4; row++) { // near-side stand (backs of heads, below the camera)
-    const y = FH + 70 + row * 42, z = -row * 22;
-    for (let x = -GOAL_D - 200; x < FW + GOAL_D + 200; x += 26) cr.push({ x: x + rand(-6, 6) + (row % 2) * 13, y, z, col: pick(S.crowd), skin: pick(SKINS), ph: rand(0, TAU), s: rand(0.9, 1.1), sign: Math.random() < 0.05, near: true });
-  }
-  cr.sort((a, b) => a.y - b.y);
-  M.crowd = cr;
 }

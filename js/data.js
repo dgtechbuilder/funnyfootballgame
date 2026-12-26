@@ -115,42 +115,48 @@ const STADIUMS = [
     id: 'lagos', name: 'Lagos Power Arena', desc: 'Generator-powered electric fences. Lightning. And NEPA may take light at any time.',
     grassA: '#2f9e44', grassB: '#38b04f', line: 'rgba(255,255,255,0.85)', bg: '#0b1026', bg2: '#1f2a66',
     wall: '#3ae0ff', wallDark: '#0d3a5c', wallFx: 'zap', hazard: 'lightning', creatures: ['goat'],
-    crowd: ['#008751', '#ffffff', '#ffcc00', '#008751', '#e8433a', '#74c0fc'],
+    town: { walls: ['#e9c46a', '#e07a5f', '#81b29a', '#f2e2c4', '#6d9dc5'], roofs: ['flat', 'tin', 'flat'], roofCols: ['#9c5a3c', '#7d8a94', '#a8674a'], minH: 95, maxH: 180, ground: '#4a4438', pavement: '#6f7178', road: '#2b2e36', lines: '#e9d66b', skyline: '#141b40', blocks: true, tree: 'round', leaf: '#2f8f46',
+      keepLeft: false, traffic: ['van', 'van', 'van', 'car', 'taxi', 'bus', 'pickup'], van: ['#ffc21a', '#1b1b1b'], taxi: ['#f2c230', '#1b1b1b'], bus: ['#c92a2a', '#ffffff'] },
     playerGrip: 1, ballFric: 1, grav: 1, night: true,
   },
   {
     id: 'goma', name: 'Nyiragongo Bowl', desc: 'A pitch on the edge of a volcano in Goma. Meteors at no extra charge.',
     grassA: '#55752a', grassB: '#628733', line: 'rgba(255,230,200,0.8)', bg: '#1d0703', bg2: '#6b1a07',
     wall: '#ff6a00', wallDark: '#4a1500', wallFx: 'burn', hazard: 'meteor', creatures: ['goat'],
-    crowd: ['#007fff', '#f7d618', '#ce1021', '#ffffff', '#ff922b'],
+    town: { walls: ['#8d6e63', '#c98b5a', '#a7a1a0', '#5f8f8a', '#d9b27c'], roofs: ['tin'], roofCols: ['#7a4a3a', '#6c757d', '#8f5b42'], minH: 80, maxH: 135, ground: '#2a2220', pavement: '#4d4543', road: '#1f1c1d', lines: '#c9b08a', skyline: '#30100a', blocks: false, tree: 'round', leaf: '#4f7a34',
+      keepLeft: false, traffic: ['van', 'van', 'car', 'pickup', 'taxi', 'bus'], van: ['#f1f3f5', '#1c7ed6'], taxi: ['#f2c230', '#1c7ed6'], bus: ['#1971c2', '#f7d618'] },
     playerGrip: 1, ballFric: 1, grav: 1, night: true,
   },
   {
     id: 'kili', name: 'Kilimanjaro Summit', desc: 'The roof of Africa is pure ice. Some Cape Town penguins took a very wrong turn.',
     grassA: '#d7f1fb', grassB: '#c3e7f7', line: 'rgba(40,110,190,0.75)', bg: '#6fb6e0', bg2: '#e6f6ff',
     wall: '#ffffff', wallDark: '#8cc4e6', wallFx: 'snow', hazard: 'penguin', creatures: ['penguin', 'goat'],
-    crowd: ['#1eb53a', '#fcd116', '#00a3dd', '#000000', '#ffffff'],
+    town: { walls: ['#a9744f', '#c08a5c', '#8f5d3f', '#d8c3a5', '#b5524a'], roofs: ['tin'], roofCols: ['#ffffff', '#f1f8ff'], minH: 85, maxH: 140, ground: '#dfeef8', pavement: '#c3d5e2', road: '#6b7f8f', lines: '#ffffff', skyline: '#a9cde6', blocks: false, tree: 'pine', leaf: '#2f6b4f',
+      keepLeft: true, traffic: ['van', 'van', 'car', 'pickup', 'bus', 'taxi'], van: ['#f8f9fa', '#1c7ed6'], taxi: ['#f8f9fa', '#2b8a3e'], bus: ['#2b8a3e', '#fcd116'] },
     playerGrip: 0.28, ballFric: 0.45, grav: 1, night: false,
   },
   {
     id: 'mara', name: 'Maasai Mara Savannah', desc: 'Acacia trees, thorn-bush walls and elephants who refuse to leave the pitch.',
     grassA: '#a3b84a', grassB: '#b2c656', line: 'rgba(255,255,255,0.9)', bg: '#ffb347', bg2: '#ffe0a3',
     wall: '#8a6a2f', wallDark: '#5c4319', wallFx: 'hay', hazard: 'animals', creatures: ['elephant', 'giraffe', 'zebra'],
-    crowd: ['#d62828', '#000000', '#006600', '#ffffff', '#ff7a00', '#1d3fbb'],
+    town: { walls: ['#e76f51', '#2a9d8f', '#e9c46a', '#f4f1de', '#4d8fbd'], roofs: ['tin', 'tin', 'flat'], roofCols: ['#a65a3a', '#8d99a6', '#b5533c'], minH: 75, maxH: 125, ground: '#c9a565', pavement: '#b98f55', road: '#6a5b50', lines: '#f4e3b8', skyline: '#c98a4b', blocks: false, tree: 'acacia', leaf: '#6f8f35',
+      keepLeft: true, traffic: ['van', 'van', 'car', 'pickup', 'pickup', 'bus'], van: ['#7048e8', '#ffd43b'], taxi: ['#f8f9fa', '#f2c230'], bus: ['#2f9e44', '#ffffff'] },
     playerGrip: 1, ballFric: 1.15, grav: 1, night: false,
   },
   {
     id: 'sahara', name: 'Sahara Oasis', desc: 'Sand-dune walls swallow you up. Camel caravans have right of way.',
     grassA: '#e9c98b', grassB: '#e2bf7c', line: 'rgba(120,70,20,0.65)', bg: '#f3a35c', bg2: '#ffe3b0',
     wall: '#f0c27b', wallDark: '#b07d3a', wallFx: 'sand', hazard: 'animals', creatures: ['camel', 'goat'],
-    crowd: ['#c1272d', '#006233', '#ffffff', '#000000', '#f2c14e'],
+    town: { walls: ['#d9a066', '#c98d55', '#e6bd86', '#f0d9b0'], roofs: ['fort', 'fort', 'dome', 'flat'], roofCols: ['#2a9d8f', '#f4ead2', '#3d7ea6'], minH: 80, maxH: 150, ground: '#dcb377', pavement: '#cfa46a', road: '#8a7a68', lines: '#fff1cf', skyline: '#cf9450', blocks: false, tree: 'palm', leaf: '#4e8b3a',
+      keepLeft: false, traffic: ['taxi', 'taxi', 'car', 'pickup', 'van', 'bus'], van: ['#f8f9fa', '#c1272d'], taxi: ['#c1272d', '#f4ead2'], bus: ['#2a7f9e', '#f4ead2'] },
     playerGrip: 0.85, ballFric: 1.35, grav: 1, night: false,
   },
   {
     id: 'afronaut', name: 'Afronaut Launchpad', desc: 'Africa\'s space programme finally made it! Low gravity. Occasional alien abductions.',
     grassA: '#35266a', grassB: '#40307e', line: 'rgba(130,255,235,0.85)', bg: '#03010c', bg2: '#1a0b3a',
     wall: '#b26bff', wallDark: '#3b1470', wallFx: 'zap', hazard: 'ufo', creatures: ['goat'],
-    crowd: ['#198a00', '#ef7d00', '#de2010', '#000000', '#ffffff'],
+    town: { walls: ['#7b6fd0', '#5b8fb9', '#b0a8e8', '#4c5fa8'], roofs: ['dome', 'dome', 'flat'], roofCols: ['#7cf3ff', '#c6a4ff', '#9affd0'], minH: 85, maxH: 160, ground: '#2a2148', pavement: '#4a3f7a', road: '#171130', lines: '#7cf3ff', skyline: '#160c36', blocks: true, tree: 'antenna', leaf: '#ff7ad9',
+      keepLeft: true, hover: true, traffic: ['van', 'car', 'taxi', 'bus', 'pickup'], van: ['#ef7d00', '#ffffff'], taxi: ['#9affd0', '#3b1470'], bus: ['#198a00', '#ef7d00'] },
     playerGrip: 0.9, ballFric: 0.8, grav: 0.38, night: true,
   },
 ];
@@ -173,6 +179,8 @@ const PAIN_WORDS = ['CHAI!', 'EISH!', 'WAHALA!', 'MY ANKLE O!', 'HABA!', 'YEH!',
 const KEEPER_SAVE_WORDS = ['NOT TODAY!', 'NO ENTRY!', 'MINE!', 'GO BACK!', 'GOTCHA!', 'NICE TRY O!'];
 const KEEPER_FAIL_WORDS = ['CHAI...', 'BUTTERFINGERS', 'MY BAD', 'EISH', 'I BLINKED'];
 
+// signs over the shops in the town behind the road (js/town.js)
+const SHOP_SIGNS = ['CHOP BAR', 'BARBER', 'MOBILE MONEY', 'TAILOR', 'SUYA SPOT', 'PHONE REPAIRS', 'SALON', 'BAKERY', 'CHEMIST', 'HARDWARE', 'COLD DRINKS', 'TYRES', 'FASHION', 'MAMA\'S KITCHEN', 'BOOKSHOP', 'FRESH FRUIT'];
 const SPONSORS = ['SUYA & SONS', 'MAMA PUT DINER', 'UP NEPA!', 'FUFU FUEL', 'UGALI BANK', 'KENKEY KINGS', 'DANFO TRANSPORT', 'INJERA INSURANCE', 'PEPPER SOUP CO.', 'CHAPATI EXPRESS', 'OGA TELECOM', 'PUFF-PUFF PALACE'];
 
 const COMMENTARY = {
@@ -203,6 +211,8 @@ const COMMENTARY = {
   juke: ['{p} with the silky skills!', 'Ankles BROKEN! {p} is too slippery!', '{p} spins away! Like a fish in the Nile!'],
   perfect: ['PERFECT PASS! Telepathic stuff!', 'One-touch magic! Somebody frame that!'],
   wall: ['{p} plays a one-two with the WALL! The wall has an assist!', 'Off the boards and round him! Like a danfo using the pavement!', '{p} uses the wall like a teammate. Cheeky!'],
+  traffic: ['{p} plays a one-two with a passing {v}! The driver wants royalties!', 'Off the {v} and back into play! That\'s public transport for you!', '{p} uses the {v} like a teammate. It even held its position!'],
+  trafficGoal: ['GOAL, off a passing {v}! Give that driver the assist!', '{p} scores with help from a {v}! The conductor is celebrating!'],
   item: {
     banana: ['{t} drop a plantain peel! A timeless classic.', 'Plantain peel on the pitch! Slip-related wahala incoming.'],
     chicken: ['A MARKET CHICKEN IS LOOSE!', '{p} launches a chicken! Where did they even get that?!'],
@@ -245,7 +255,7 @@ const COMMENTARY = {
   penSave: ['{k} SAVES IT! What a pair of hands!', 'DENIED! {k} read it like a newspaper!'],
   penMiss: ['{p} has MISSED! Somebody check those boots!', 'Oh no, {p}! That ball needs a visa where it\'s going!'],
   fulltime: ['That\'s full time! Somebody call an ambulance. Several, actually.', 'FULL TIME! What a match! That was MONATE!'],
-  idle: ['The crowd are going wild!', 'The vuvuzelas are deafening!', 'Health and safety have left the stadium.', 'The referee appears to be hiding behind the suya stand.', 'Somebody\'s mama is going to be furious.', 'This match has more drama than Nollywood!'],
+  idle: ['The whole town has stopped to watch!', 'The vuvuzelas are deafening!', 'Health and safety have left the stadium.', 'The referee appears to be hiding behind the suya stand.', 'Somebody\'s mama is going to be furious.', 'This match has more drama than Nollywood!'],
 };
 
 // Sidekick names & keepers, themed per captain

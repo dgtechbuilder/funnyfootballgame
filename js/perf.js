@@ -3,7 +3,7 @@
 //
 //  Almost all of the frame cost is filling pixels, so the main lever is the
 //  canvas resolution; after that we drop the cosmetic extras (soft grass patches,
-//  half the crowd, particles, glow). In AUTO mode the level follows the real
+//  town detail, particles, glow). In AUTO mode the level follows the real
 //  frame rate: it steps down when frames are slow, undoes a step that did not
 //  help (e.g. a 30 Hz screen or battery saver, where fewer pixels change
 //  nothing), and steps back up when there is headroom. The level that worked
@@ -14,14 +14,14 @@
 // ============================================================================
 
 // Resolution is the last thing to go: blur is the most visible loss, so every level first drops the
-// cosmetic extras (crowd density, grass detail, particles, glow) and keeps the screen's full sharpness.
+// cosmetic extras (town detail, grass detail, particles, glow) and keeps the screen's full sharpness.
 const PERF_LEVELS = [
-  //  name        max pixel ratio  crowd step  grass   particles  glow
-  { name: 'HIGH',   ratio: 2,    crowd: 1, grass: 2, parts: 900, glow: true },
-  { name: 'SHARP',  ratio: 2,    crowd: 2, grass: 1, parts: 300, glow: false },
-  { name: 'MEDIUM', ratio: 1.5,  crowd: 2, grass: 1, parts: 300, glow: false },
-  { name: 'LOW',    ratio: 1,    crowd: 3, grass: 0, parts: 140, glow: false },
-  { name: 'LOWEST', ratio: 0.75, crowd: 3, grass: 0, parts: 140, glow: false },
+  //  name        max pixel ratio  town detail  grass   particles  glow
+  { name: 'HIGH',   ratio: 2,    town: 1, grass: 2, parts: 900, glow: true },
+  { name: 'SHARP',  ratio: 2,    town: 2, grass: 1, parts: 300, glow: false },
+  { name: 'MEDIUM', ratio: 1.5,  town: 2, grass: 1, parts: 300, glow: false },
+  { name: 'LOW',    ratio: 1,    town: 3, grass: 0, parts: 140, glow: false },
+  { name: 'LOWEST', ratio: 0.75, town: 3, grass: 0, parts: 140, glow: false },
 ];
 const PERF_LOW = 3; // the level the LOW button and ?gfx=low pick
 const PERF_KEY = 'monate-gfx-level2'; // new key: levels learned under the old, blurrier ladder start over
@@ -68,7 +68,7 @@ const Perf = {
   // two levels that come out the same on this screen (HIGH and MEDIUM on a 1x display) count as one step
   _same(a, b) {
     const A = PERF_LEVELS[a], B = PERF_LEVELS[b], d = window.devicePixelRatio || 1;
-    return Math.min(d, A.ratio) === Math.min(d, B.ratio) && A.crowd === B.crowd && A.grass === B.grass && A.parts === B.parts && A.glow === B.glow;
+    return Math.min(d, A.ratio) === Math.min(d, B.ratio) && A.town === B.town && A.grass === B.grass && A.parts === B.parts && A.glow === B.glow;
   },
   _down() { if (this.level >= PERF_LEVELS.length - 1) return -1; let l = this.level + 1; while (l < PERF_LEVELS.length - 1 && this._same(l, this.level)) l++; return this._same(l, this.level) ? -1 : l; },
   _up() { if (this.level <= 0) return -1; let l = this.level - 1; while (l > 0 && this._same(l, this.level)) l--; if (this._same(l, this.level)) return -1; while (l > 0 && this._same(l - 1, l)) l--; return l; },

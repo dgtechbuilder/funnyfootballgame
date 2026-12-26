@@ -38,7 +38,7 @@ function startPens() {
 }
 
 function penBallOnSpot() {
-  Object.assign(M.ball, { x: PEN_X, y: FH / 2, z: 0, vx: 0, vy: 0, vz: 0, spin: 0, owner: null, shot: null, super: null, trail: [] });
+  Object.assign(M.ball, { x: PEN_X, y: FH / 2, z: 0, vx: 0, vy: 0, vz: 0, spin: 0, owner: null, shot: null, super: null, trail: [], offV: null, hopV: null, hopT: 0, roadT: 0 });
 }
 
 // goals scored by team i in the shootout
