@@ -42,7 +42,7 @@ const Coach = {
   watch(c, dt) {
     const T = c.T, b = M.ball, dev = c.dev;
     c.t += dt; c.pop = Math.max(0, c.pop - dt);
-    if (M.phase === 'intro' || M.phase === 'fulltime') return; // super-strike cut-scenes ('cine', 'hyper') still count
+    if (M.phase === 'intro' || M.phase === 'pens' || M.phase === 'fulltime') return; // super-strike cut-scenes ('cine', 'hyper') still count
     const h = T.humans.find(x => x.dev === dev) || T.humans[0];
     const p = h && h.player;
     const d = Input.devices[h ? h.dev : dev];
@@ -88,7 +88,7 @@ const Coach = {
     const warmUp = c && c.oppAi && Coach.practising(c), O = c && other(c.T), os = O ? O.score : 0;
     uMatch.call(this, dt);
     if (!c || m !== M) return;
-    if (M.golden && c.oppAi) Coach.release(c); // golden goal is always for real
+    if ((M.golden || M.pens) && c.oppAi) Coach.release(c); // golden goal and penalties are always for real
     // a CPU goal (or an own goal) while you're still learning doesn't count
     if (warmUp && O.score > os) { O.score = os; const sc = M.lastScorer; if (sc && sc.team === O && sc.stats.goals > 0) sc.stats.goals--; this.toast('🎓 Warm-up goal. It doesn\'t count!', '#ffe066'); }
     if (this.paused || this.screen !== 'match') return;
@@ -112,7 +112,7 @@ const Coach = {
     const c = M && M.coach;
     if (this.screen !== 'match' || this.paused || !c || M.demo) return;
     if (Touch.active && this.H >= this.W * 1.05) return; // the rotate-your-phone screen is up
-    if (M.phase === 'intro' || M.phase === 'fulltime') return; // super-strike cut-scenes ('cine', 'hyper') still count
+    if (M.phase === 'intro' || M.phase === 'pens' || M.phase === 'fulltime') return; // super-strike cut-scenes ('cine', 'hyper') still count
     const s = Coach.current(c);
     if (!s) return;
     this.rCoach(this.c, c, s);

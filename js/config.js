@@ -6,7 +6,7 @@
 //    index.html?mech=dodge            -> ONLY the dodge mechanic is on
 //    index.html?mech=dodge,hyper      -> only dodge + hyper strike
 //    index.html?mech=-hyper,-gear     -> everything EXCEPT hyper strike and gear
-//  Names: dodge, charge, immobilize, offBall, hyper, gear, chaos, keeperPass, wall, skill
+//  Names: dodge, charge, immobilize, offBall, hyper, gear, chaos, keeperPass, wall, skill, pens
 //
 //  Distances are in game units. The pitch is 2070 x 1150 units (FW x FH in game.js); 45 units ~ 1 metre.
 // ============================================================================
@@ -142,6 +142,25 @@ const MECH = {
     moveTime: 0.42,     // length of the move in game time (about 1.7 real seconds at 0.25)
     beatenTime: 1.1,    // seconds the beaten defender spins or sits on the floor
     aiChance: { rookie: 0.03, easy: 0.08, normal: 0.15, hard: 0.22, insane: 0.3 }, // CPU: chance per decision to try one when a defender is close
+  },
+
+  // 11. PENALTY SHOOTOUT when a match ends level (js/penalties.js). Off = golden goal instead.
+  // A kick is 'soft' (let go too early), 'perfect' (let go in the green, same window as open-play shots) or 'wild' (held too long).
+  pens: {
+    enabled: true,
+    kicks: 5,            // kicks each before sudden death
+    aimTime: 9,          // seconds a human may wait before the kick starts charging by itself
+    maxHold: 0.9,        // SHOOT held this long fires on its own (wild)
+    flight: { soft: 0.29, perfect: 0.21, wild: 0.22 }, // game seconds from the spot to the goal line
+    slowScale: 0.4,      // game speed while the ball flies, so a human keeper can react
+    reach: { soft: 92, perfect: 113, wild: 108 },      // how far from the middle full stick aims (the post is at 135)
+    wildSpread: 38,      // a wild kick lands up to this far from the aim...
+    overChance: 0.25,    // ...or goes over the bar this often
+    diveSpeed: 430,      // keeper dive speed: reaches a perfect corner only by guessing early
+    saveReach: { stand: 30, dive: 36 },                // the keeper stops a ball this close
+    cpuRead: 0.12, cpuReadSkill: 0.3, // CPU keeper: chance to go the right way = cpuRead + cpuReadSkill x its keeper skill
+    perfectRead: 0.5,    // ...times this against a perfect kick
+    resultTime: 1.7,     // seconds to enjoy (or not) each result
   },
 };
 

@@ -109,6 +109,7 @@ const Touch = {
     // SKILL (slow-motion move) only shows while your player has the ball, above POWER
     if (typeof touchSkillShown === 'function' && touchSkillShown()) btns.skill = { x: btns.ability.x, y: btns.ability.y - r * 2.35, r: r * 0.95, label: 'SKILL', color: '#e599f7' };
     const left = btns.ability.x - r, top = Math.min(btns.tackle.y, btns.item ? btns.item.y : 1e9, btns.skill ? btns.skill.y : 1e9) - r;
+    if (typeof M !== 'undefined' && M && M.pens && !M.demo) { const keep = pensTouchButtons(); for (const n in btns) if (!keep.includes(n)) delete btns[n]; } // shootout
     return { stickR: m * 0.13, btns, w: W - left, h: H - top };
   },
 };

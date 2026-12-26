@@ -14,7 +14,7 @@ const REMAP_STEPS = [
   ['start', 'PRESS: PAUSE', 'Start / Menu / Options / +'],
 ];
 const CAP_COLS = 5; // captain-select grid: 10 captains in two rows
-const DEFAULT_CFG = { capL: 'dayo', capR: 'ama', stadium: 'lagos', minutes: 3, difficulty: 'easy', items: true, hazards: true, golden: true, gearL: 'none', gearR: 'none' };
+const DEFAULT_CFG = { capL: 'dayo', capR: 'ama', stadium: 'lagos', minutes: 3, difficulty: 'easy', items: true, hazards: true, draw: 'pens', gearL: 'none', gearR: 'none' };
 
 const App = {
   cv: null, c: null, W: 1280, H: 720, dpr: 1, sceneDpr: 1, t: 0,
@@ -54,6 +54,8 @@ const App = {
     if (!CAPTAINS.some(c => c.id === this.cfg.capL)) this.cfg.capL = DEFAULT_CFG.capL;
     if (!CAPTAINS.some(c => c.id === this.cfg.capR)) this.cfg.capR = DEFAULT_CFG.capR;
     if (!STADIUMS.some(s => s.id === this.cfg.stadium)) this.cfg.stadium = DEFAULT_CFG.stadium;
+    if (!['pens', 'golden', 'draw'].includes(this.cfg.draw)) this.cfg.draw = DEFAULT_CFG.draw;
+    delete this.cfg.golden; // the old on/off setting this replaced
     for (const k of ['gearL', 'gearR']) if (!GEAR[this.cfg[k]]) this.cfg[k] = 'none';
     Perf.init(this.opts.gfx);
     Perf.onChange = () => rs();
@@ -107,7 +109,7 @@ const App = {
 
   startDemo() {
     const a = pick(CAPTAINS), b = pick(CAPTAINS.filter(c => c !== a));
-    newMatch({ capL: a.id, capR: b.id, stadium: pick(STADIUMS).id, minutes: 99, difficulty: 'hard', items: true, hazards: true, golden: false, demo: true });
+    newMatch({ capL: a.id, capR: b.id, stadium: pick(STADIUMS).id, minutes: 99, difficulty: 'hard', items: true, hazards: true, draw: 'draw', demo: true });
     M.phase = 'play'; M.ball.owner = M.teams[0].players[0];
   },
   startMatch() {
@@ -252,7 +254,7 @@ const App = {
       { label: 'CPU Difficulty', vals: DIFF_KEYS, key: 'difficulty', fmt: v => DIFF_NAMES[v] || v, hint: v => DIFF_HINTS[v] || '' },
       { label: 'Power-Ups', vals: [true, false], key: 'items', fmt: v => v ? 'CHAOS ON' : 'OFF' },
       { label: 'Stadium Hazards', vals: [true, false], key: 'hazards', fmt: v => v ? 'ON' : 'OFF' },
-      { label: 'Golden Goal On Draw', vals: [true, false], key: 'golden', fmt: v => v ? 'ON' : 'OFF' },
+      { label: 'If It\'s A Draw', vals: ['pens', 'golden', 'draw'], key: 'draw', fmt: v => ({ pens: 'PENALTIES', golden: 'GOLDEN GOAL', draw: 'LEAVE IT' })[v], hint: v => ({ pens: 'Best of 5, then sudden death', golden: 'Next goal wins', draw: 'Everybody shares the points' })[v] },
       { label: 'Commentator Voice', vals: [false, true], key: 'voice', opt: true, fmt: v => v ? 'ON (TTS)' : 'OFF', hint: v => v && VOX.ttsName() ? VOX.ttsName() : '' },
       { label: 'Player Voices', vals: ['synth', 'accent', 'off'], key: 'pvoice', opt: true, fmt: v => ({ synth: 'ON', accent: 'ACCENT (TTS)', off: 'OFF' })[v], hint: v => v === 'accent' ? (VOX.ttsName() || 'no African TTS voice here: synth') : '' },
       { label: 'Rumble / Phone Buzz', vals: [true, false], key: 'rumble', opt: true, fmt: v => v ? 'ON' : 'OFF' },
@@ -1196,6 +1198,7 @@ const App = {
       ['🔥', 'POWER', `${L('ability')} when the meter is full. Captain: ${cap.signature.icon} ${cap.signature.name}. Teammates: ${cap.squad.icon} ${cap.squad.name}.`],
       ['🎁', 'ITEMS', id === 'touch' ? 'Run over ? boxes to grab an item. An ITEM button with the item on it appears: tap it to use it.' : `Run over ? boxes to grab an item (shown under the score), then ${L('item')} to use it.`],
       ...(MECH.hyper.enabled ? [['🔮', 'HYPER STRIKE', `Grab the orb, clear defenders from the box, hold ${L('ability')} and hit the prompts: worth ${MECH.hyper.points} goal${MECH.hyper.points > 1 ? 's' : ''}.`]] : []),
+      ...(MECH.pens.enabled ? [['🥅', 'PENALTIES', `Level at full time? Kicking: aim up/down, hold ${L('shoot')}, let go in the green. In goal: push up/down to dive.`]] : []),
       ...(MECH.offBall.enabled ? [['🚫', 'NO CHEAP SHOTS', 'Flatten someone far from the ball and the other team gets a power-up.']] : []),
     ];
     return { cap, lines };
@@ -1286,6 +1289,10 @@ const App = {
       text(c, t.cap.short.toUpperCase(), x, y + (K ? 80 : 110) * u, (K ? 18 : 22) * u, '#fff', 'center', '#000', 4 * u);
       if (won) drawEmoji(c, '🏆', x, y - (K ? 170 : 250) * u + Math.sin(this.t * 4) * 8 * u, (K ? 50 : 70) * u);
     }
+    if (R.pens) {
+      const n = R.pens.kicks.map(k => k.filter(Boolean).length), s = `${n[0]} - ${n[1]} ON PENALTIES`;
+      text(c, s, W / 2, (K ? 56 : 92) * u, (K ? 15 : 20) * u, '#fff', 'center', '#000', 4 * u);
+    }
     const all = R.all;
     const top = (f) => all.reduce((b, p) => (f(p) > f(b) ? p : b), all[0]);
     const awards = [
@@ -1297,7 +1304,7 @@ const App = {
       ['🎁 ITEM HOARDER', top(p => p.stats.items), p => `${p.stats.items} items used`],
       ['🔥 SHOW-OFF', top(p => p.stats.powers), p => `${p.stats.powers} powers used`],
     ].filter(a => { const v = a[2](a[1]); return !/^0 |^flattened 0x/.test(v); });
-    const aw = Math.min(W - 40, (K ? 400 : 440) * u), ax = W / 2 - aw / 2, ay = (K ? 60 : 110) * u;
+    const aw = Math.min(W - 40, (K ? 400 : 440) * u), ax = W / 2 - aw / 2, ay = ((K ? 60 : 110) + (R.pens ? 10 : 0)) * u;
     const by = H - (K ? 60 : 94) * u, rs = K ? Math.min(30 * u, (by - ay - 16 * u) / Math.max(1, awards.length + 0.6)) : 30 * u;
     if (awards.length) {
       this.panel(c, ax, ay, aw, rs * 0.6 + awards.length * rs);

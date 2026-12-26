@@ -239,6 +239,11 @@ const COMMENTARY = {
     springboard: ['Who put a SPRINGBOARD on the pitch?!', 'A trampoline appears! Health and safety have fainted.'],
   },
   golden: ['GOLDEN GOAL! Next goal wins! No pressure! LOADS of pressure!'],
+  pens: ['All square! We need PENALTIES! I can\'t look!', 'Still level! Penalties! Somebody hold my hand!'],
+  penSudden: ['SUDDEN DEATH! Calm down, nobody actually dies!'],
+  penGoal: ['{p} sends it in! Ice in the veins!', '{p} scores! Cool like Harmattan morning!', 'Buried by {p}! No wahala!'],
+  penSave: ['{k} SAVES IT! What a pair of hands!', 'DENIED! {k} read it like a newspaper!'],
+  penMiss: ['{p} has MISSED! Somebody check those boots!', 'Oh no, {p}! That ball needs a visa where it\'s going!'],
   fulltime: ['That\'s full time! Somebody call an ambulance. Several, actually.', 'FULL TIME! What a match! That was MONATE!'],
   idle: ['The crowd are going wild!', 'The vuvuzelas are deafening!', 'Health and safety have left the stadium.', 'The referee appears to be hiding behind the suya stand.', 'Somebody\'s mama is going to be furious.', 'This match has more drama than Nollywood!'],
 };

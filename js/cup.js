@@ -3,7 +3,7 @@
 //
 //  Quarter-final, semi-final, final. The CPU gets one level hotter every round
 //  (the starting heat is picked on the bracket screen before the first match).
-//  Every human who joins plays on YOUR team. Draws go to golden goal.
+//  Every human who joins plays on YOUR team. Draws go to penalties.
 //  The other ties are played "off camera" with a quick simulated scoreline.
 //  The cup in progress and the trophy cabinet are saved on the device, so a
 //  cup survives closing the game, going offline or a dropped connection.
@@ -46,7 +46,7 @@ const Cup = {
     for (let i = 0; i < 4; i++) qf.push(this.pair(order[i * 2], order[i * 2 + 1], stad[i % stad.length]));
     return { v: 1, you, base: CUP_HEATS.includes(base) ? base : 1, minutes: minutes || 3, round: 0, status: 'draw', rounds: [qf], champion: null };
   },
-  pair(a, b, stadium) { return { a, b, stadium: stadium || pick(STADIUMS).id, sa: null, sb: null, w: null, golden: false }; },
+  pair(a, b, stadium) { return { a, b, stadium: stadium || pick(STADIUMS).id, sa: null, sb: null, w: null, pens: null }; },
   diffKey(cup, round = cup.round) { return DIFF_KEYS[Math.min(DIFF_KEYS.length - 1, cup.base + round)]; },
   myPair(cup) { const r = cup.rounds[cup.round]; return r && r.find(p => p.a === cup.you || p.b === cup.you); },
   played(p) { return p.w != null; },
@@ -58,9 +58,12 @@ const Cup = {
     const goals = Math.round(randi(5, 13) * Math.max(0.5, minutes / 3));
     let sa = 0, sb = 0;
     for (let i = 0; i < goals; i++) if (Math.random() < pa) sa++; else sb++;
-    p.golden = sa === sb;
-    if (p.golden) { if (Math.random() < pa) sa++; else sb++; }
-    p.sa = sa; p.sb = sb; p.w = sa > sb ? p.a : p.b;
+    let aWins = sa > sb;
+    if (sa === sb) { // shootout
+      aWins = Math.random() < pa;
+      const lose = randi(2, 4); p.pens = aWins ? [lose + 1, lose] : [lose, lose + 1];
+    }
+    p.sa = sa; p.sb = sb; p.w = aWins ? p.a : p.b;
   },
   // once every tie of the current round is played, draw the next round from the winners
   advance(cup) {
@@ -79,9 +82,9 @@ const Cup = {
     const youLeft = p.a === cup.you;
     const yours = match.teams[0].score, theirs = match.teams[1].score; // you are always the left team
     p.sa = youLeft ? yours : theirs; p.sb = youLeft ? theirs : yours;
-    p.golden = !!match.golden;
-    // a knockout needs a winner: if a match somehow ends level (golden goal switched off), the CPU goes through
-    p.w = yours > theirs ? cup.you : (youLeft ? p.b : p.a);
+    p.golden = !!match.golden; // only when the shootout is switched off (?mech=-pens)
+    if (match.pens) { const n = match.pens.kicks.map(k => k.filter(Boolean).length); p.pens = youLeft ? n : [n[1], n[0]]; }
+    p.w = match.winner === match.teams[0] ? cup.you : (youLeft ? p.b : p.a);
     if (p.w !== cup.you) {
       cup.status = 'out';
       while (this.advance(cup)) { /* play out the rest of the cup */ }
@@ -136,7 +139,7 @@ Object.assign(App, {
     if (window.speechSynthesis) try { speechSynthesis.cancel(); } catch (e) { /* noop */ }
     newMatch(Object.assign({}, this.cfg, {
       capL: cup.you, capR: p.a === cup.you ? p.b : p.a, stadium: p.stadium, minutes: cup.minutes,
-      difficulty: Cup.diffKey(cup), golden: true, gearL: 'none', gearR: 'none',
+      difficulty: Cup.diffKey(cup), draw: 'pens', gearL: 'none', gearR: 'none',
       humansL: this.cupHumans(), humansR: [],
       cup: { round: cup.round, label: CUP_ROUNDS[cup.round] + '!', sub: `${capById(cup.you).short} vs ${capById(p.a === cup.you ? p.b : p.a).short}`.toUpperCase() },
     }));
@@ -301,7 +304,8 @@ Object.assign(App, {
       text(c, (you ? '★ ' : '') + cap.short.toUpperCase(), x + 28 * u, ly, Math.min(fs, (w - 70 * u) / (cap.short.length * 0.6 + 1)), col, 'left', '#000', 2.5);
       if (done) text(c, String(sc), x + w - 12 * u, ly, fs * 1.05, col, 'right', '#000', 2.5);
     });
-    if (done && p.golden && !K) text(c, 'GG', x + w - 12 * u, y + h / 2, fs * 0.55, '#ffd84a', 'right', null, 0, FONT_UI);
+    if (done && p.pens) text(c, `PENS ${p.pens[0]}-${p.pens[1]}`, x + w - (K ? 26 : 12) * u, y + h / 2, fs * (K ? 0.7 : 0.55), '#ffd84a', 'right', null, 0, FONT_UI);
+    else if (done && p.golden && !K) text(c, 'GG', x + w - 12 * u, y + h / 2, fs * 0.55, '#ffd84a', 'right', null, 0, FONT_UI);
   },
 });
 
