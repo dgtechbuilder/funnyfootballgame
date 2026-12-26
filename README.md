@@ -68,7 +68,7 @@ Monate Cup is meant to work for players with a weak or patchy connection and a m
 
 ### Loading and offline play
 
-- **One trip for the code:** the build joins the 17 game scripts into one minified file (549 KB of source becomes about 129 KB gzipped). The first visit is about 198 KB in 8 requests, all from the game's own site, with no third-party domains to look up.
+- **One trip for the code:** the build joins the 18 game scripts into one minified file (601 KB of source becomes about 141 KB gzipped). The first visit is about 209 KB in 8 requests, all from the game's own site, with no third-party domains to look up.
 - **Fonts are self-hosted:** no Google Fonts round trips. If they are slow, the game starts with a system font and swaps them in when they arrive.
 - **A loading screen straight away:** it is plain HTML in the page, so it shows before the game script arrives. After 4 seconds it explains the wait, and if the download fails it says so and offers **Try again**.
 - **Plays offline after the first visit:** a service worker (`sw.js`) stores everything the game needs on the device. Later launches start from the device without touching the network, including in airplane mode. The game can also be installed to the home screen (it has a web app manifest).
