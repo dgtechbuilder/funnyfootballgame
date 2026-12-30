@@ -135,6 +135,7 @@ function drawStyledFigure(c, o, st, E) {
   const belly = look && look.belly;
   const squish = st.squish ? 1 + Math.sin(ph * 2) * 0.03 * run : 1;
 
+  if (st.painted) return drawPaintedFigure(c, o, st, E);
   if (st.voxel) return drawVoxelFigure(c, o, st, E, hw);
 
   // ---- legs: thigh + shin with a knee that folds back on the stride, and a foot pointing forward
@@ -521,7 +522,7 @@ CHAR_STYLES.pixelInner = Object.assign({}, CHAR_STYLES.pixel, { pixel: false });
 // A small right-aligned tag naming the team's art style (captain select)
 function styleBadge(c, cap, right, y, size) {
   const st = CHAR_STYLES[cap.style || 'blocky'];
-  if (!st) return;
+  if (!st || st.painted) return; // every captain is painted now, so the tag would say nothing
   const label = `🎨 ${st.name}`;
   c.font = `${size}px ${FONT}`;
   const w = c.measureText(label).width + size * 1.2, h = size * 1.6;

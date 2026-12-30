@@ -18,7 +18,7 @@ const FanChars = {
   // a captain-shaped object so the normal character renderer can draw a suggestion
   asCap(f) {
     const base = CAPTAINS.find(c => c.id === f.look) || CAPTAINS[0];
-    return { id: base.id, color: f.kit || '#e8433a', color2: shade(f.kit || '#e8433a', -0.55), skin: f.skin || SKINS[2], sidekickHat: base.sidekickHat };
+    return { id: base.id, color: f.kit || '#e8433a', color2: shade(f.kit || '#e8433a', -0.55), skin: f.skin || SKINS[2], sidekickHat: base.sidekickHat, style: 'painted' };
   },
   issueText(f) {
     const rows = [['Name', f.name], ['Country', f.country], ['Nickname', f.nick], ['Team name', f.team], ['Personality / backstory', f.bio],
@@ -79,7 +79,7 @@ Object.assign(App, {
       } else {
         const cap = it.kind === 'cap' ? it.c : FanChars.asCap(it.f);
         c.save(); c.beginPath(); rrect(c, x, y, cw, chh, 12 * u); c.clip();
-        drawCharacter(c, portraitDesc(cap, 'captain', cap.color, this.t + i, { expr: on || hov ? 'happy' : 'normal', face: 0.4, moving: on || hov ? 0.6 : 0 }), x + cw / 2, y + chh * 1.02, chh / 86);
+        drawCharacter(c, portraitDesc(cap, 'captain', cap.color, this.t + i, { expr: on || hov ? 'happy' : 'normal', face: 0.4, moving: on || hov ? 0.6 : 0 }), x + cw / 2, y + chh * 1.02, chh / 97);
         c.restore();
         const nm = it.kind === 'cap' ? it.c.short : it.f.name;
         text(c, nm.toUpperCase(), x + cw / 2, y + chh - 12 * u, Math.min(14 * u, cw / (nm.length * 0.7)), '#fff', 'center', '#000', 3 * u);
@@ -95,7 +95,7 @@ Object.assign(App, {
     const u = this.u(), fan = it.kind === 'fan';
     const cap = fan ? FanChars.asCap(it.f) : it.c, f = it.f || {};
     const P = fan ? { name: f.name, nick: f.nick, country: f.country, flag: '💡', team: f.team || `${f.name}'s XI`, blurb: f.bio || 'A fan-suggested captain.' } : it.c;
-    const ps = Math.min(h * (narrow ? 0.62 : 0.5) / 86, w * 0.34 / 52);
+    const ps = Math.min(h * (narrow ? 0.62 : 0.5) / 97, w * 0.34 / 52);
     const px = x + w * 0.2, py = y + h * (narrow ? 0.86 : 0.68);
     ellipse(c, px, py, 70 * ps / 2.2, 18 * ps / 2.2, 'rgba(0,0,0,0.4)');
     if (fan || !drawCapArt(c, cap, px, py + 4 * ps, 100 * ps, this.t, false)) drawCharacter(c, portraitDesc(cap, 'captain', cap.color, this.t, { face: 0.35, moving: 0.4, expr: Math.sin(this.t * 1.3) > 0.7 ? 'grit' : 'happy' }), px, py, ps);
@@ -122,7 +122,7 @@ Object.assign(App, {
         ty += 17 * u;
       });
       ty += 4 * u;
-      if (CHAR_STYLES[cap.style]) line(`🎨 ${CHAR_STYLES[cap.style].name} STYLE: ${CHAR_STYLES[cap.style].desc}`, 12.5 * u, '#c9a7ff', FONT_UI);
+      if (CHAR_STYLES[cap.style] && !CHAR_STYLES[cap.style].painted) line(`🎨 ${CHAR_STYLES[cap.style].name} STYLE: ${CHAR_STYLES[cap.style].desc}`, 12.5 * u, '#c9a7ff', FONT_UI);
       line(`🌟 SUPER: ${cap.superName}`, 13 * u, '#ff8fd0');
       line(`${cap.signature.icon} ${cap.signature.name}: ${cap.signature.desc}`, 12.5 * u, '#ffb066', FONT_UI);
       line(`${cap.squad.icon} SQUAD ${cap.squad.name}: ${cap.squad.desc}`, 12.5 * u, '#9cf', FONT_UI);
