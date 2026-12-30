@@ -135,6 +135,7 @@ function drawStyledFigure(c, o, st, E) {
   const belly = look && look.belly;
   const squish = st.squish ? 1 + Math.sin(ph * 2) * 0.03 * run : 1;
 
+  if (st.painted) return drawPaintedFigure(c, o, st, E);
   if (st.voxel) return drawVoxelFigure(c, o, st, E, hw);
 
   // ---- legs: thigh + shin with a knee that folds back on the stride, and a foot pointing forward

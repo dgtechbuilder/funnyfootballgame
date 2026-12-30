@@ -864,10 +864,10 @@ const App = {
     this.header(c, left ? 'LEFT TEAM CAPTAIN' : 'RIGHT TEAM CAPTAIN', humans.length ? `Controlled by ${humans.map(h => 'P' + (Input.order.indexOf(h) + 1)).join(' + ')}  ·  click a captain, click again (or NEXT) to pick` : 'CPU team: pick their poison');
     const narrow = W < 900;
     const px = narrow ? W / 2 : W * 0.25, py = narrow ? H * 0.4 : H * 0.6;
-    const ps = (narrow ? 3.0 : 4.2) * u;
+    const ps = (isPainted(cap.style) ? (narrow ? 2.7 : 3.8) : narrow ? 3.0 : 4.2) * u;
     ellipse(c, px, py, 70 * ps / 2.2, 18 * ps / 2.2, 'rgba(0,0,0,0.4)');
     const pk = left ? cap.color : (this.cfg.capL === cap.id || colorDist(CAPTAINS.find(x => x.id === this.cfg.capL).color, cap.color) < 110 ? cap.alt : cap.color);
-    const art = !!cap.art; // captains with menu art: sidekicks behind, picture in front
+    const art = !!cap.art && !isPainted(cap.style); // captains with menu art: sidekicks behind, picture in front
     if (!art) drawCharacter(c, portraitDesc(cap, 'captain', pk, this.t, { face: left ? 0.35 : Math.PI - 0.35, moving: 0.4, expr: Math.sin(this.t * 1.3) > 0.7 ? 'grit' : 'happy' }), px, py, ps);
     for (let i = 0; i < 2; i++) drawCharacter(c, portraitDesc(cap, 'sidekick', pk, this.t + i, { face: left ? 0.2 : Math.PI - 0.2, expr: 'normal', moving: 0.5 }), px + (i ? 1 : -1) * 70 * ps / 2, py - 6 * u, ps * 0.48);
     if (art && !drawCapArt(c, cap, px, py + 4 * ps, 76 * ps, this.t, !left)) drawCharacter(c, portraitDesc(cap, 'captain', pk, this.t, { face: left ? 0.35 : Math.PI - 0.35, moving: 0.4, expr: 'happy' }), px, py, ps);
@@ -901,7 +901,7 @@ const App = {
       c.fillStyle = sel ? cp.color : hov ? 'rgba(255,255,255,0.2)' : 'rgba(255,255,255,0.08)'; rrect(c, x, y, cw, chh, 12 * u); c.fill();
       c.strokeStyle = sel ? '#ffe066' : hov ? '#fff' : 'rgba(255,255,255,0.3)'; c.lineWidth = sel ? 4 : 2; c.stroke();
       c.save(); c.beginPath(); rrect(c, x, y, cw, chh, 12 * u); c.clip();
-      drawCharacter(c, portraitDesc(cp, 'captain', cp.color, this.t + i, { expr: sel || hov ? 'happy' : 'normal', face: 0.4, moving: sel || hov ? 0.6 : 0 }), x + cw / 2, y + chh * 1.02, chh / 86);
+      drawCharacter(c, portraitDesc(cp, 'captain', cp.color, this.t + i, { expr: sel || hov ? 'happy' : 'normal', face: 0.4, moving: sel || hov ? 0.6 : 0 }), x + cw / 2, y + chh * 1.02, chh / (isPainted(cp.style) ? 97 : 86));
       c.restore();
       text(c, cp.short.toUpperCase(), x + cw / 2, y + chh - 12 * u, Math.min(15 * u, cw / (cp.short.length * 0.7)), '#fff', 'center', '#000', 3 * u);
       this.hit(x, y, cw, chh, () => { if (this.cfg[key] === cp.id) this.pickCaptain(); else { this.cfg[key] = cp.id; SFX.ui(); } }, null, 'cap:' + cp.id);
@@ -916,7 +916,7 @@ const App = {
     const W = this.W, H = this.H, u = this.u();
     this.header(c, left ? 'LEFT TEAM CAPTAIN' : 'RIGHT TEAM CAPTAIN', humans.length ? `Controlled by ${humans.map(h => 'P' + (Input.order.indexOf(h) + 1)).join(' + ')}  ·  tap a captain, then PICK` : 'CPU team: pick their poison');
     const lw = Math.min(W * 0.34, 330 * u), px = lw / 2 + 6 * u, feet = H - 118 * u;
-    const ps = Math.min(2.6 * u, (feet - 70 * u) / 100);
+    const ps = Math.min(2.6 * u, (feet - 70 * u) / (isPainted(cap.style) ? 108 : 100));
     ellipse(c, px, feet, 70 * ps / 2.2, 18 * ps / 2.2, 'rgba(0,0,0,0.4)');
     const pk = left ? cap.color : (this.cfg.capL === cap.id || colorDist(CAPTAINS.find(x => x.id === this.cfg.capL).color, cap.color) < 110 ? cap.alt : cap.color);
     for (let i = 0; i < 2; i++) drawCharacter(c, portraitDesc(cap, 'sidekick', pk, this.t + i, { face: left ? 0.2 : Math.PI - 0.2, expr: 'normal', moving: 0.5 }), px + (i ? 1 : -1) * 66 * ps / 2, feet - 6 * u, ps * 0.48);
@@ -950,7 +950,7 @@ const App = {
       c.fillStyle = sel ? cp.color : hov ? 'rgba(255,255,255,0.2)' : 'rgba(255,255,255,0.08)'; rrect(c, x, y, cw, chh, 10 * u); c.fill();
       c.strokeStyle = sel ? '#ffe066' : hov ? '#fff' : 'rgba(255,255,255,0.3)'; c.lineWidth = sel ? 4 : 2; c.stroke();
       c.save(); c.beginPath(); rrect(c, x, y, cw, chh, 10 * u); c.clip();
-      const sc = Math.min(chh / 80, cw / 70);
+      const sc = Math.min(chh / (isPainted(cp.style) ? 94 : 80), cw / 70);
       drawCharacter(c, portraitDesc(cp, 'captain', cp.color, this.t + i, { expr: sel || hov ? 'happy' : 'normal', face: 0.4, moving: sel || hov ? 0.6 : 0 }), x + cw * 0.3, y + chh * 1.04, sc);
       c.restore();
       text(c, cp.short.toUpperCase(), x + cw * 0.62, y + chh / 2, Math.min(15 * u, (cw * 0.42) / (cp.short.length * 0.6)), '#fff', 'center', '#000', 3 * u);

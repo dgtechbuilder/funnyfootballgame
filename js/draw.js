@@ -342,7 +342,7 @@ const LOOKS = {
 // so callers fall back to the block character.
 const _capArt = {};
 function drawCapArt(c, cap, x, feet, h, t, flip) {
-  if (!cap.art) return false;
+  if (!cap.art || isPainted(cap.style)) return false; // painted captains draw themselves
   let im = _capArt[cap.id];
   if (!im) { im = _capArt[cap.id] = new Image(); im.src = cap.art; }
   if (!im.complete || !im.naturalWidth) return false;
@@ -623,7 +623,7 @@ function drawCharacter(c, o, x, y, s) {
   c.scale(sx, sy);
   c.lineJoin = 'round';
 
-  if (o.tint === 'zap' && Math.floor(t * 18) % 2 === 0) { drawSkeleton(c, o); c.restore(); return; }
+  if (o.tint === 'zap' && Math.floor(t * 18) % 2 === 0) { if (st && st.painted) c.scale(1.2, 1.2); drawSkeleton(c, o); c.restore(); return; }
 
   // ---- palette
   const skin = P(o.skin);
@@ -738,9 +738,9 @@ function drawCharacter(c, o, x, y, s) {
 }
 function drawIceShell(c, o) {
   if (o.tint !== 'ice') return;
-  c.fillStyle = 'rgba(170,230,255,0.45)'; rrect(c, -24, -72, 48, 74, 6); c.fill();
+  c.fillStyle = 'rgba(170,230,255,0.45)'; const top = isPainted(o.style) ? -88 : -72; rrect(c, -24, top, 48, 2 - top, 6); c.fill();
   c.strokeStyle = 'rgba(255,255,255,0.9)'; c.lineWidth = 2; c.stroke();
-  c.fillStyle = 'rgba(255,255,255,0.6)'; c.fillRect(-18, -66, 5, 30); c.fillRect(-10, -66, 3, 14);
+  c.fillStyle = 'rgba(255,255,255,0.6)'; c.fillRect(-18, top + 6, 5, 30); c.fillRect(-10, top + 6, 3, 14);
 }
 
 // ============================================================================

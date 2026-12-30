@@ -69,7 +69,7 @@ const CAPTAINS = [
     quips: ['TERANGA!', 'MORE TEA?', 'SO ELEGANT!', 'NA NGA DEF?'],
   },
   {
-    id: 'sipho', style: 'comic', name: 'Sipho Vuvuzela', short: 'Sipho', nick: 'The Amapiano Maestro', country: 'South Africa', flag: '🇿🇦',
+    id: 'sipho', style: 'painted', name: 'Sipho Vuvuzela', short: 'Sipho', nick: 'The Amapiano Maestro', country: 'South Africa', flag: '🇿🇦',
     team: 'Soweto Groove Machine', color: '#ff7a00', alt: '#8a3d00', color2: '#1d3fbb', skin: '#5e3b26',
     speed: 1.08, power: 1.0, tackle: 0.95, size: 1.0,
     superType: 'dance', superName: 'AMAPIANO BLAST', sidekickHat: 'bucket',

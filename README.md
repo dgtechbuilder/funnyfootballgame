@@ -6,7 +6,7 @@ Monate Cup is a chaotic, arcade-style football game for 1–6 players that runs 
 
 - **Teams:** 4 outfield players plus a goalkeeper, led by larger-than-life captains from across Africa.
 - **View:** a low, side-on broadcast camera.
-- **Characters:** every team is drawn in its own 3D style (blocky, anime, claymation, realistic, voxel, low-poly, comic book, papercraft, chibi and retro pixel), and the players turn to face where they run. The animals are light 2D anime-style sprites. See [Team art styles](#team-art-styles).
+- **Characters:** every team is drawn in its own 3D style (blocky, anime, claymation, realistic, voxel, low-poly, painted streetwear, papercraft, chibi and retro pixel), and the players turn to face where they run. The animals are light 2D anime-style sprites. See [Team art styles](#team-art-styles).
 - **Almost no assets:** everything in play is drawn and synthesized in code, including the amapiano soundtrack (log drums, shakers and jazzy piano chords), the vuvuzelas and the players' voices. The only images are two small menu portraits (Amara and Tendai, in `art/`), fetched the first time their menu is shown.
 - **Players talk back:** they yelp "EISH!", "CHAI!" and "HAIBO!" when flattened, shout "E DON ENTER!" and ululate after goals, and sulk "WAHALA..." when they lose. Tackles thump, the net swishes and rattles, keeper gloves smack and the crowd goes "OOOH" at the woodwork.
 - **No build step to play:** just open the page. The published site is bundled and minified automatically.
@@ -377,12 +377,14 @@ Each team plays in its own 3D look, worn by the captain, the squad and the keepe
 | Nile Crocodiles | Hamada | **Realistic:** life-like proportions and soft light |
 | Wahala Labs United | Dr Wahala | **Voxel:** Minecraft-style cubes and pixel faces |
 | Teranga Tea Party | Madame Fatou | **Low-poly:** sharp faceted polygons |
-| Soweto Groove Machine | Sipho | **Comic book:** thick ink lines and halftone dots |
+| Soweto Groove Machine | Sipho | **Painted:** loose brushwork, oversized jacket, rolled trousers, hi-tops |
 | Serengeti Stampede | Juma | **Papercraft:** cut-out paper with a white edge |
 | Kampala Kids XI | Amara | **Chibi:** huge heads, tiny bodies, blushing cheeks |
 | Bulawayo Bolts | Tendai | **Retro pixel:** a chunky 16-bit sprite |
 
-To change a team's style, set `style` on its captain in `js/data.js` (the names are the keys of `CHAR_STYLES` in `js/styles.js`). Fan-suggested captains use the blocky style.
+To change a team's style, set `style` on its captain in `js/data.js` (the names are the keys of `CHAR_STYLES` in `js/styles.js`). Fan-suggested captains use the blocky style. The comic book style (`comic`) is not worn by any team at the moment.
+
+The painted style lives in `js/painted.js`. It has an outfit ready for every captain (`PT_FITS`, with hats and hair in `PT_GEAR`), so setting `style: 'painted'` is all it takes to paint another team.
 
 **💡 Suggest a character:** a form for a new captain (name and country, plus nickname, team, backstory, power idea, super strike name, catchphrase, look, kit colour and skin tone). Saved suggestions appear in the gallery with their own blocky portrait. **Send** opens a pre-filled GitHub issue on this repository (needs a free GitHub account); **Copy** puts the text on the clipboard instead.
 
@@ -489,6 +491,7 @@ Names: `dodge`, `charge`, `immobilize`, `offBall`, `hyper`, `gear`, `chaos`, `ke
 | `js/input.js` | Keyboard, mouse, touch and gamepads: controller-family detection, player slots, raw button layouts, D-pads that report as one "hat" axis, custom remaps, per-action key and button remapping, rumble |
 | `js/creatures.js` | 2D anime-style animals (elephant, giraffe, zebra, camel, goat, penguin, wildebeest) with walk cycles, and the pitch NPCs |
 | `js/draw.js` | Drawing helpers, the ball, and the blocky Roblox-style characters (flat-shaded 3D boxes that turn with the player) |
+| `js/painted.js` | The painted streetwear style: brushes, outfits, hair and headgear |
 | `js/styles.js` | The team art styles: a light 3D rig (hips, knees, feet, shoulders, elbows, hands) projected with the camera, and how each style paints limbs, torso and head |
 | `js/game.js` | Match simulation: physics, AI, keepers, tackles, dodges, shots, super and hyper strikes, powers, items, hazards, gear |
 | `js/town.js` | The road, traffic and town: vehicle movement, the ball bouncing off cars, buses and boards, and drawing the houses, trees and vehicles |

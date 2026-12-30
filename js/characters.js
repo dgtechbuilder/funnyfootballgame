@@ -79,7 +79,7 @@ Object.assign(App, {
       } else {
         const cap = it.kind === 'cap' ? it.c : FanChars.asCap(it.f);
         c.save(); c.beginPath(); rrect(c, x, y, cw, chh, 12 * u); c.clip();
-        drawCharacter(c, portraitDesc(cap, 'captain', cap.color, this.t + i, { expr: on || hov ? 'happy' : 'normal', face: 0.4, moving: on || hov ? 0.6 : 0 }), x + cw / 2, y + chh * 1.02, chh / 86);
+        drawCharacter(c, portraitDesc(cap, 'captain', cap.color, this.t + i, { expr: on || hov ? 'happy' : 'normal', face: 0.4, moving: on || hov ? 0.6 : 0 }), x + cw / 2, y + chh * 1.02, chh / (isPainted(cap.style) ? 97 : 86));
         c.restore();
         const nm = it.kind === 'cap' ? it.c.short : it.f.name;
         text(c, nm.toUpperCase(), x + cw / 2, y + chh - 12 * u, Math.min(14 * u, cw / (nm.length * 0.7)), '#fff', 'center', '#000', 3 * u);
@@ -95,7 +95,7 @@ Object.assign(App, {
     const u = this.u(), fan = it.kind === 'fan';
     const cap = fan ? FanChars.asCap(it.f) : it.c, f = it.f || {};
     const P = fan ? { name: f.name, nick: f.nick, country: f.country, flag: '💡', team: f.team || `${f.name}'s XI`, blurb: f.bio || 'A fan-suggested captain.' } : it.c;
-    const ps = Math.min(h * (narrow ? 0.62 : 0.5) / 86, w * 0.34 / 52);
+    const ps = Math.min(h * (narrow ? 0.62 : 0.5) / (isPainted(cap.style) ? 97 : 86), w * 0.34 / 52);
     const px = x + w * 0.2, py = y + h * (narrow ? 0.86 : 0.68);
     ellipse(c, px, py, 70 * ps / 2.2, 18 * ps / 2.2, 'rgba(0,0,0,0.4)');
     if (fan || !drawCapArt(c, cap, px, py + 4 * ps, 100 * ps, this.t, false)) drawCharacter(c, portraitDesc(cap, 'captain', cap.color, this.t, { face: 0.35, moving: 0.4, expr: Math.sin(this.t * 1.3) > 0.7 ? 'grit' : 'happy' }), px, py, ps);
