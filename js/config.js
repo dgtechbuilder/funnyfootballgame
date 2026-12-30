@@ -40,6 +40,13 @@ const MECH = {
     meterMax: 0.6,          // the indicator shows hold time from 0 to this many seconds
   },
 
+  // PASSING FLOW: passes that find a teammate, one after another, charge the next shot
+  flow: {
+    enabled: true,
+    max: 5,                 // passes that count
+    powerPer: 0.03,         // extra shot speed for each one (5 passes = +15%)
+  },
+
   // 3. TACKLE IMMOBILIZE
   immobilize: {
     enabled: true,
