@@ -258,6 +258,7 @@ const App = {
       { label: 'Commentator Voice', vals: [false, true], key: 'voice', opt: true, fmt: v => v ? 'ON (TTS)' : 'OFF', hint: v => v && VOX.ttsName() ? VOX.ttsName() : '' },
       { label: 'Player Voices', vals: ['synth', 'accent', 'off'], key: 'pvoice', opt: true, fmt: v => ({ synth: 'ON', accent: 'ACCENT (TTS)', off: 'OFF' })[v], hint: v => v === 'accent' ? (VOX.ttsName() || 'no African TTS voice here: synth') : '' },
       { label: 'Rumble / Phone Buzz', vals: [true, false], key: 'rumble', opt: true, fmt: v => v ? 'ON' : 'OFF' },
+      { label: 'Screen Effects', vals: [2, 1, 0], key: 'effects', opt: true, fmt: () => Feel.name.toUpperCase(), hint: () => 'Shake and flashes' },
       ...(MECH.gear.enabled ? [
         { label: 'Left Team Gear', vals: GEAR_KEYS, key: 'gearL', fmt: v => GEAR[v].name.toUpperCase(), hint: v => gearLabel(v) },
         { label: 'Right Team Gear', vals: GEAR_KEYS, key: 'gearR', fmt: v => GEAR[v].name.toUpperCase(), hint: v => gearLabel(v) },
@@ -267,9 +268,11 @@ const App = {
   },
   changeOpt(r, dir) {
     const obj = r.opt ? this.opts : this.cfg;
+    if (r.key === 'effects') obj.effects = Feel.level; // feel.js keeps this one
     const i = r.vals.indexOf(obj[r.key]);
     obj[r.key] = r.vals[(i + dir + r.vals.length) % r.vals.length]; SFX.ui();
     if (r.key === 'pvoice') { VOX.mode = obj.pvoice; SFX.init(); if (obj.pvoice !== 'off') VOX.say({ name: 'Sipho', team: { side: 0 }, role: 'captain' }, obj.pvoice === 'accent' ? 'Eish! Sharp sharp!' : 'AYEEE!', 'goal', 0, true); }
+    if (r.key === 'effects') { Feel.set(obj.effects); if (M) { M.shake = 14; } }
     if (r.key === 'rumble') { Input.rumbleOn = obj.rumble; if (obj.rumble) Input.rumbleAll(200, 0.5, 0.5); }
   },
   uOptions() {
@@ -339,6 +342,7 @@ const App = {
       ['🎮  CONTROLS', () => this.openControls()],
       ['❓  HOW TO PLAY', () => this.openHowTo()],
       [this.lightingLabel(), () => this.cycleLighting(1)],
+      ['📳  EFFECTS: ' + Feel.name.toUpperCase(), () => { Feel.cycle(); SFX.ui(); }],
       ['RESTART MATCH', () => this.startMatch()],
       ['QUIT TO MENU', () => { this.paused = false; this.screen = 'title'; this.startDemo(); }],
     ];
@@ -999,7 +1003,7 @@ const App = {
     if (this.compact()) { this.rOptionsCompact(c); return; }
     this.header(c, 'MATCH RULES', 'There are no rules. Except these ones.');
     const rows = this.optionRows();
-    const rw = Math.min(W - 40, 700 * u), rh = (rows.length > 8 ? 36 : 42) * u, x = W / 2 - rw / 2, y0 = 108 * u;
+    const rw = Math.min(W - 40, 700 * u), rh = (rows.length > 11 ? 30 : rows.length > 8 ? 36 : 42) * u, x = W / 2 - rw / 2, y0 = 108 * u;
     rows.forEach((r, i) => {
       const y = y0 + i * (rh + 8 * u), sel = i === this.optSel;
       if (r.start) {

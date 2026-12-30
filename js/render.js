@@ -37,7 +37,8 @@ function renderMatch(screen) {
   const S = M.stadium;
   Lighting.apply(S); // lighting look (js/lighting.js): rim and fog colours for this stadium, only when they change
   VW = App.W; VH = App.H; CZ = M.cam.zoom; CX = M.cam.x; CY = M.cam.y;
-  SHX = (Math.random() - 0.5) * M.shake * 1.6; SHY = (Math.random() - 0.5) * M.shake * 1.6;
+  const shk = Feel.shake(M.shake); // screen effects setting (js/feel.js)
+  SHX = (Math.random() - 0.5) * shk * 1.6; SHY = (Math.random() - 0.5) * shk * 1.6;
   HY = VH / 2 + 60 - CAM_H * CZ;
 
   // sky
@@ -261,7 +262,7 @@ function renderMatch(screen) {
     c.restore();
     text(c, '💡 NEPA TOOK LIGHT! 💡', VW / 2, VH * 0.22, 28 * Math.min(VW / 1280, VH / 720), '#ffe066', 'center', '#000', 5);
   }
-  if (M.flash > 0) { c.globalAlpha = Math.min(0.85, M.flash); c.fillStyle = M.flashCol; c.fillRect(0, 0, VW, VH); c.globalAlpha = 1; }
+  if (M.flash > 0) { c.globalAlpha = Feel.flash(Math.min(0.85, M.flash)); c.fillStyle = M.flashCol; c.fillRect(0, 0, VW, VH); c.globalAlpha = 1; }
   if (M.skillFx) drawSkillFx(c);
   if (M.phase === 'cine') {
     // vignette + speed lines
@@ -541,6 +542,14 @@ function drawPlayerOverlay(c, p) {
   if (MECH.charge.enabled && p.human) { // 2. hold meters with the sweet spot marked
     const C = MECH.charge;
     if (p.charging && p.sweetT < 0) drawHoldMeter(c, x, y + 16 * s, s, p.chargeT, C.shotPerfectStart, C.shotPerfectEnd, '#ffd43b', 'SHOT');
+    if (!p.charging && !p.tCharging && M.ball.owner === p && M.flow.team === p.team && M.flow.n > 0) { // passes in a row: pips under the player
+      const n = MECH.flow.max, r = 4 * s, gap = 11 * s;
+      for (let i = 0; i < n; i++) {
+        c.beginPath(); c.arc(x + (i - (n - 1) / 2) * gap, y + 18 * s, r, 0, TAU);
+        c.fillStyle = i < M.flow.n ? '#66d9e8' : 'rgba(8,10,28,0.55)'; c.fill();
+        c.strokeStyle = '#fff'; c.lineWidth = 1.5; c.stroke();
+      }
+    }
     if (p.tCharging) drawHoldMeter(c, x, y + 16 * s, s, p.tCharge, C.tacklePerfectStart, C.tacklePerfectEnd, '#ff922b', 'TACKLE');
   }
   if (p.bubble) {

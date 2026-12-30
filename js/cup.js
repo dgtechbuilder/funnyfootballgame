@@ -113,6 +113,12 @@ Object.assign(App, {
     }
     this.go('join');
   },
+  /** Knocked out: the same captain, a fresh draw, no menus in between. */
+  cupAgain() {
+    this.cfg.capL = this.cup.you; this.cfg.minutes = this.cup.minutes;
+    this.startDemo();
+    this.makeCup();
+  },
   makeCup() {
     const old = this.cup;
     this.cup = Cup.create(this.cfg.capL, old ? old.base : 1, this.cfg.minutes);
@@ -157,6 +163,8 @@ Object.assign(App, {
       const st = Cup.stats();
       st.played++;
       if (res === 'won') { st.won++; st.caps[this.cup.you] = (st.caps[this.cup.you] || 0) + 1; }
+      this.cupBest = Math.max(st.best || 0, res === 'won' ? 3 : M.cfg.cup.round);
+      st.best = this.cupBest;
       Cup.saveStats(st);
     }
   },
@@ -172,7 +180,8 @@ Object.assign(App, {
       items.push({ label: `HEAT: ${DIFF_NAMES[DIFF_KEYS[cup.base]]}`, fn: () => this.cycleCupHeat(1), heat: true });
       items.push({ label: `LENGTH: ${cup.minutes} MIN`, fn: () => this.cycleCupLength(1), len: true });
     }
-    items.push({ label: live ? '🔄  NEW DRAW' : '🏆  NEW CUP', fn: () => this.newCupFlow(), main: !live });
+    if (!live) items.push({ label: `🔄  AGAIN WITH ${capById(cup.you).short.toUpperCase()}`, fn: () => this.cupAgain(), main: true });
+    items.push({ label: live ? '🔄  NEW DRAW' : '🏆  NEW CUP', fn: () => this.newCupFlow() });
     items.push({ label: 'MAIN MENU', fn: () => this.back('title') });
     return items;
   },
@@ -389,10 +398,21 @@ Object.assign(App, {
   App.resultItems = function () {
     const R = this.resultMatch;
     if (!R || !R.cfg.cup) return resultItems.call(this);
+    if (this.cupResult === 'out') return [
+      ['🔄  NEW CUP', () => this.cupAgain()],
+      ['🏆  SEE THE CUP', () => { this.startDemo(); this.cupSel = 0; this.go('cup'); }],
+      ['MAIN MENU', () => { this.startDemo(); this.go('title'); }],
+    ];
     return [
       [this.cupResult === 'through' ? 'NEXT ROUND  ▶' : '🏆  SEE THE CUP', () => { this.startDemo(); this.cupSel = 0; this.go('cup'); }],
       ['MAIN MENU', () => { this.startDemo(); this.go('title'); }],
     ];
+  };
+  // how close it was, only when it really was close
+  const cupMargin = R => {
+    if (R.pens) { const n = R.pens.kicks.map(k => k.filter(Boolean).length), d = Math.abs(n[0] - n[1]); return `: ${d === 1 ? 'ONE KICK' : d + ' KICKS'} SHORT`; }
+    const d = Math.abs(R.teams[0].score - R.teams[1].score);
+    return d === 1 ? ': ONE GOAL SHORT' : d === 2 ? ': TWO GOALS SHORT' : '';
   };
   const rResults = App.rResults;
   App.rResults = function (c) {
@@ -402,8 +422,14 @@ Object.assign(App, {
     const u = this.u(), K = this.compact(), round = CUP_ROUNDS[R.cfg.cup.round];
     const msg = this.cupResult === 'won' ? `🏆 YOU WON THE MONATE CUP! 🏆`
       : this.cupResult === 'through' ? `${round} WON: ON TO THE ${CUP_ROUNDS[R.cfg.cup.round + 1]}!`
-        : `KNOCKED OUT IN THE ${round}`;
+        : `KNOCKED OUT IN THE ${round}${cupMargin(R)}`;
     const by = this.H - (K ? 60 : 94) * u;
+    if (this.cupResult === 'out') { // rounds won on the way to the trophy, with a mark at your best cup
+      const won = R.cfg.cup.round, n = CUP_ROUNDS.length, best = this.cupBest;
+      const w = (K ? 200 : 300) * u, h = (K ? 7 : 10) * u, y = by - (K ? 32 : 58) * u;
+      Feel.bar(c, { x: this.W / 2 - w / 2, y, w, h, value: won / n, best: best > won ? best / n : null, color: '#ffe066' });
+      text(c, '🏆', this.W / 2 + w / 2 + 16 * u, y + h / 2, (K ? 14 : 20) * u, '#fff', 'center', null);
+    }
     text(c, msg, this.W / 2, by - (K ? 8 : 20) * u, Math.min((K ? 13 : 20) * u, (this.W - 40) / (msg.length * 0.55)), this.cupResult === 'out' ? '#ff8787' : '#7CFC00', 'center', '#000', 4 * u);
   };
 
