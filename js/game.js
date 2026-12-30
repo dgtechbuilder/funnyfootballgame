@@ -98,6 +98,7 @@ function newMatch(cfg) {
     banner: null, bigText: null, comm: { text: '', t: 0, shown: 0, pri: 0 }, commCD: 0, idleT: 12,
     nextBox: rand(6, 9), nextHazard: rand(11, 15), kickTeam: rand() < 0.5 ? 0 : 1,
     pens: null, cine: null, lastScorer: null, goalTeam: null, demo: !!cfg.demo, skillMove: null, skillFx: null,
+    flow: { team: null, n: 0 },
   };
   M.all = [...t0.players, ...t1.players, t0.keeper, t1.keeper];
   M.outfield = [...t0.players, ...t1.players];
@@ -113,7 +114,25 @@ function ownGoalX(t) { return t.dir > 0 ? 0 : FW; }
 function canAct(p) { return p.state === 'normal' || p.state === 'recover'; }
 function isUp(p) { return p.state !== 'down' && p.state !== 'abducted' && p.state !== 'frozen'; }
 
+// Passing flow: each pass that finds a teammate adds one; losing the ball, a shot or a goal ends it.
+function flowPass(p) {
+  if (!MECH.flow.enabled) return;
+  const f = M.flow;
+  if (f.team !== p.team) { f.team = p.team; f.n = 0; }
+  if (f.n >= MECH.flow.max) return;
+  f.n++;
+  if (p.team.humans.length) {
+    SFX.tone(420 + f.n * 90, 0.09, 'triangle', 0.1, 560 + f.n * 110);
+    if (f.n >= 3) floatText(p.x, p.y, 95, `${f.n} PASSES!`, '#66d9e8', 18 + f.n * 2);
+  }
+}
+function updateFlow() {
+  const o = M.ball.owner, f = M.flow;
+  if (o && f.team && o.team !== f.team) { f.team = null; f.n = 0; }
+}
+
 function resetKickoff(teamIdx) {
+  M.flow = { team: null, n: 0 };
   const b = M.ball;
   Object.assign(b, { x: FW / 2, y: FH / 2, z: 0, vx: 0, vy: 0, vz: 0, owner: null, shot: null, passTarget: null, super: null, spin: 0, trail: [], keeperIgnore: null, lockP: null, magnetBy: null });
   for (const t of M.teams) {
@@ -196,6 +215,7 @@ function updateMatch(dt) {
   else if (M.phase !== 'cine' && M.phase !== 'pens') M.slowmo += (1 - M.slowmo) * Math.min(1, dt * (M.phase === 'goal' ? 0.9 : 2.5));
   if (M.skillFx) { M.skillFx.t += dt; if (M.skillFx.t > M.skillFx.life) M.skillFx = null; }
   const sdt = dt * M.slowmo;
+  updateFlow();
   updateTraffic(sdt);
 
   switch (M.phase) {
@@ -749,6 +769,8 @@ function releaseBall(p) {
 
 function shoot(p, charge, aimY = null, perfect = false, breaker = false) {
   const b = M.ball, T = p.team, O = other(T);
+  const flow = M.flow.team === T ? M.flow.n : 0;
+  M.flow = { team: null, n: 0 };
   releaseBall(p);
   const gx = goalXOf(T), dg = dist(b.x, b.y, gx, FH / 2);
   if (aimY === null || aimY === undefined) aimY = p.ai.aimY || 0;
@@ -759,7 +781,7 @@ function shoot(p, charge, aimY = null, perfect = false, breaker = false) {
   ty += rand(-1, 1) * spread;
   const tx = gx + T.dir * 25;
   const dx = tx - b.x, dy = ty - b.y, d = Math.hypot(dx, dy) || 1;
-  const speed = (880 + 1150 * charge) * p.power * (p.fx.mega > 0 ? 1.3 : 1) * (perfect ? 1.18 : 1) * (breaker ? MECH.charge.shotPerfectPower : 1);
+  const speed = (880 + 1150 * charge) * p.power * (p.fx.mega > 0 ? 1.3 : 1) * (perfect ? 1.18 : 1) * (breaker ? MECH.charge.shotPerfectPower : 1) * (1 + flow * MECH.flow.powerPer);
   b.vx = dx / d * speed; b.vy = dy / d * speed;
   b.vz = 70 + charge * rand(80, 200);
   b.spin = rand(-1, 1) * 240 * charge;
@@ -1188,6 +1210,7 @@ function contactInteractions(dt) {
       } else {
         const perfectPass = best.oneTimer > 0 && b.passFrom && b.passFrom.team === best.team && b.passTarget === best;
         const volley = best.oneTimer > 0;
+        if (b.passFrom && b.passTarget && b.passFrom !== best && b.passFrom.team === best.team) flowPass(best);
         b.owner = best; b.lastTouch = best; b.shot = null; b.spin = 0; b.pickupInv = 0.3;
         b.passTarget = null; b.lob = false;
         if (volley) { best.oneTimer = 0; shoot(best, perfectPass ? 0.95 : 0.7, best.human ? (Input.devices[best.human].my) : null, perfectPass); }

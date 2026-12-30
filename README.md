@@ -35,7 +35,7 @@ Everything can be done with the mouse, keyboard, controller or touch.
 3. On the bracket, set the **heat** (the CPU level for the quarter-final: 1 Plain Pap, 2 Gentle or 3 Pepper) and the match length, then press **PLAY**. The CPU gets one level hotter every round, so a Gentle start means Pepper in the semi-final and Scotch Bonnet in the final.
 4. Draws go to a [penalty shootout](#penalty-shootouts). Lose once and you're out; the rest of the cup is played out so you see who lifts the trophy.
 
-The other ties are played off camera with a quick simulated score. The cup in progress is saved on the device, so you can close the game and carry on later (even offline). Cups won are counted on the **CUP MODE** button. Quitting a match from the pause menu goes back to the bracket without counting it.
+The other ties are played off camera with a quick simulated score. The cup in progress is saved on the device, so you can close the game and carry on later (even offline). Cups won are counted on the **CUP MODE** button. Knocked out? The result screen shows how many rounds you won, your best cup and the real margin when it was close, and **NEW CUP** starts a fresh draw with the same captain straight away. Quitting a match from the pause menu goes back to the bracket without counting it.
 
 ### First match: the coach
 
@@ -185,6 +185,7 @@ The game recognises each controller family and shows its own button labels:
 - Shots always fly at the goal. Hold the stick up or down to pick a corner.
 - The wind-up is very short: **tap** Shoot for a quick shot, or **hold** it briefly for full power.
 - **Perfect shot:** hold Shoot and release while the needle is in the **green** part of the meter under your player. A perfect shot is faster and *goalie-breaking*: the keeper is much less likely to save it, and gets knocked over if they do.
+- **Passing flow:** every pass that finds a teammate lights a blue pip under the player on the ball, up to five. Each one adds 3% speed to your next shot. A shot, a goal or losing the ball starts it again. Both teams follow the same rule.
 - **One-timer:** press Shoot while a pass is on its way to you for an instant **PERFECT** volley.
 
 ### Super strikes (captains)
@@ -387,6 +388,7 @@ The ten earlier 3D styles (blocky, anime, clay, realistic, voxel, low-poly, comi
 | If it's a draw | Penalties (default) / Golden goal / Leave it |
 | Commentator voice | Off / on (uses the browser's text-to-speech, preferring a Nigerian, South African, Kenyan, Ghanaian or Tanzanian English voice when the device has one) |
 | Player voices | On (built-in synth voices with tonal, sing-song African intonation) / Accent (the device's African-English text-to-speech voices, e.g. in Edge on Windows; falls back to the synth) / Off |
+| Screen effects | Full / Gentle / Off: shake and flashes (also in the pause menu; remembered on the device) |
 | Rumble / phone buzz | On / off (controllers, and Android phones in touch play) |
 | Left / right team gear | No Gear, Heavy Boots, Feather Sandals, Shin Armour, Lucky Socks |
 
@@ -470,6 +472,7 @@ Names: `dodge`, `charge`, `immobilize`, `offBall`, `hyper`, `gear`, `chaos`, `ke
 | `js/lighting.js` | The four lighting looks (Flat, Key light, Fill + rim, Glow + fog): the look table, the saved choice and the glow and fog helpers the renderer uses |
 | `js/config.js` | Tunable numbers and on/off flags for the add-on mechanics, gear definitions, `?mech=` URL toggles |
 | `js/data.js` | Captains, signature and squad powers, stadiums, items, names, keeper antics and commentary |
+| `js/feel.js` | Screen effects setting (Full, Gentle, Off) and progress bars, shared with Kunta's other web games |
 | `js/audio.js` | WebAudio sound effects (body hits, net, glove catches, post clangs, crowd), vuvuzelas and the amapiano music sequencer (log-drum bass, swung shakers, Rhodes chords, pad, flute lead) |
 | `js/voice.js` | Player voices: a formant speech synth that sings the speech-bubble words with tonal melodies, rolled R's and ululation, plus optional African-English text-to-speech |
 | `js/input.js` | Keyboard, mouse, touch and gamepads: controller-family detection, player slots, raw button layouts, D-pads that report as one "hat" axis, custom remaps, per-action key and button remapping, rumble |
