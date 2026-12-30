@@ -33,7 +33,7 @@ Everything can be done with the mouse, keyboard, controller or touch.
 1. **Who's Playing?** works as usual, except that everyone who joins plays on *your* team.
 2. Pick **your captain**. The draw picks seven other captains and a stadium for every tie.
 3. On the bracket, set the **heat** (the CPU level for the quarter-final: 1 Plain Pap, 2 Gentle or 3 Pepper) and the match length, then press **PLAY**. The CPU gets one level hotter every round, so a Gentle start means Pepper in the semi-final and Scotch Bonnet in the final.
-4. Draws go to golden goal. Lose once and you're out; the rest of the cup is played out so you see who lifts the trophy.
+4. Draws go to a [penalty shootout](#penalty-shootouts). Lose once and you're out; the rest of the cup is played out so you see who lifts the trophy.
 
 The other ties are played off camera with a quick simulated score. The cup in progress is saved on the device, so you can close the game and carry on later (even offline). Cups won are counted on the **CUP MODE** button. Quitting a match from the pause menu goes back to the bracket without counting it.
 
@@ -68,7 +68,7 @@ Monate Cup is meant to work for players with a weak or patchy connection and a m
 
 ### Loading and offline play
 
-- **One trip for the code:** the build joins the 18 game scripts into one minified file (601 KB of source becomes about 141 KB gzipped). The first visit is about 209 KB in 8 requests, all from the game's own site, with no third-party domains to look up.
+- **One trip for the code:** the build joins the 19 game scripts into one minified file (622 KB of source becomes about 146 KB gzipped). The first visit is about 215 KB in 8 requests, all from the game's own site, with no third-party domains to look up.
 - **Fonts are self-hosted:** no Google Fonts round trips. If they are slow, the game starts with a system font and swaps them in when they arrive.
 - **A loading screen straight away:** it is plain HTML in the page, so it shows before the game script arrives. After 4 seconds it explains the wait, and if the download fails it says so and offers **Try again**.
 - **Plays offline after the first visit:** a service worker (`sw.js`) stores everything the game needs on the device. Later launches start from the device without touching the network, including in airplane mode. The game can also be installed to the home screen (it has a web app manifest).
@@ -228,6 +228,16 @@ With your **captain** near the opponent's goal, hold Shoot to full charge. A rin
 
 The tuning numbers (feint distance, wrong-foot chance, slow-motion speed, recharge, CPU chance) live in `skill` in `js/config.js`; `?mech=-skill` turns both off and gives Dodge its old behaviour with the ball.
 
+### Penalty shootouts
+
+A match that ends level goes to penalties: best of five each, then sudden death. It stops as soon as one team can't catch up. Captains kick first and keepers take the fifth. Change it with **If It's A Draw** in Match Rules (Penalties, Golden Goal or Leave It); cup ties always go to penalties.
+
+- **Taking one:** push up or down to aim, hold **Shoot** and let go in the **green** for a fast kick right into the corner. Let go early and it's slow and easier to reach; hold too long and it goes wild, sometimes over the bar.
+- **In goal:** push up or down to dive, or stay still for the middle. The kick flies in slow motion, so you can react to an ordinary one, but you have to guess early to reach a perfect one.
+- **Two players on one screen:** the aim marker is hidden when a human is in goal. Team-mates sharing a side take turns.
+
+The tuning numbers live in `pens` in `js/config.js`; the code is in `js/penalties.js`. `?mech=-pens` turns shootouts off (level matches then go to golden goal).
+
 ### Wall passes
 
 The side walls are part of the pitch, like in five-a-side. Use them to get the ball round a defender.
@@ -385,7 +395,7 @@ To change a team's style, set `style` on its captain in `js/data.js` (the names 
 | CPU difficulty | Five levels: **1 Plain Pap** (training: the CPU is slow, almost never tackles, rarely steals and its keeper lets plenty in), **2 Gentle** (the default), **3 Pepper**, **4 Scotch Bonnet**, **5 Peri-Peri** (no mercy). A card beside the list shows the CPU's speed, shooting, tackling, keeper, pressing and brains for the chosen level |
 | Power-ups | On / off |
 | Stadium hazards | On / off |
-| Golden goal on a draw | On / off |
+| If it's a draw | Penalties (default) / Golden goal / Leave it |
 | Commentator voice | Off / on (uses the browser's text-to-speech, preferring a Nigerian, South African, Kenyan, Ghanaian or Tanzanian English voice when the device has one) |
 | Player voices | On (built-in synth voices with tonal, sing-song African intonation) / Accent (the device's African-English text-to-speech voices, e.g. in Edge on Windows; falls back to the synth) / Off |
 | Rumble / phone buzz | On / off (controllers, and Android phones in touch play) |

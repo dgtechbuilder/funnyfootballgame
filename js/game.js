@@ -97,7 +97,7 @@ function newMatch(cfg) {
     shake: 0, hitStop: 0, slowmo: 1, blackout: 0, orb: null, nextOrb: MECH.hyper.firstSpawn, hyper: null, notice: null, flash: 0, flashCol: '#fff',
     banner: null, bigText: null, comm: { text: '', t: 0, shown: 0, pri: 0 }, commCD: 0, idleT: 12,
     nextBox: rand(6, 9), nextHazard: rand(11, 15), kickTeam: rand() < 0.5 ? 0 : 1,
-    cine: null, lastScorer: null, goalTeam: null, demo: !!cfg.demo, skillMove: null, skillFx: null,
+    pens: null, cine: null, lastScorer: null, goalTeam: null, demo: !!cfg.demo, skillMove: null, skillFx: null,
   };
   M.all = [...t0.players, ...t1.players, t0.keeper, t1.keeper];
   M.outfield = [...t0.players, ...t1.players];
@@ -193,7 +193,7 @@ function updateMatch(dt) {
   if (M.hitStop > 0) { M.hitStop -= dt; updateCamera(dt); return; }
   M.phaseT += dt;
   if (M.skillMove) M.slowmo += (MECH.skill.slowScale - M.slowmo) * Math.min(1, dt * 14); // 10. slow-motion skill move
-  else if (M.phase !== 'cine') M.slowmo += (1 - M.slowmo) * Math.min(1, dt * (M.phase === 'goal' ? 0.9 : 2.5));
+  else if (M.phase !== 'cine' && M.phase !== 'pens') M.slowmo += (1 - M.slowmo) * Math.min(1, dt * (M.phase === 'goal' ? 0.9 : 2.5));
   if (M.skillFx) { M.skillFx.t += dt; if (M.skillFx.t > M.skillFx.life) M.skillFx = null; }
   const sdt = dt * M.slowmo;
   updateTraffic(sdt);
@@ -215,12 +215,7 @@ function updateMatch(dt) {
         if (M.timeLeft <= 10 && Math.floor(M.timeLeft + sdt) !== Math.floor(M.timeLeft) && M.timeLeft > 0) SFX.countdown(false);
       }
       if (M.timeLeft <= 0 && !M.golden && !M.ball.super) {
-        M.timeLeft = 0;
-        if (M.teams[0].score === M.teams[1].score && M.cfg.golden) {
-          M.golden = true; SFX.whistle(); SFX.whistle(); flash(0.6, '#ffd84a');
-          M.bigText = { str: 'GOLDEN GOAL!', sub: 'Next goal wins!', t: 0, life: 2.4, color: '#ffd84a' };
-          say(COMMENTARY.golden, {}, 3);
-        } else endMatch();
+        timeUp();
       }
       break;
     case 'cine':
@@ -232,9 +227,13 @@ function updateMatch(dt) {
     case 'goal':
       simulate(sdt, true);
       if (M.phaseT > 3.8) {
-        if (M.golden || M.timeLeft <= 0) endMatch();
+        if (M.golden) endMatch();
+        else if (M.timeLeft <= 0) timeUp(); // a last-second equaliser still needs a decider
         else { M.kickTeam = M.goalTeam === M.teams[0] ? 1 : 0; resetKickoff(M.kickTeam); }
       }
+      break;
+    case 'pens':
+      updatePens(dt); // penalty shootout (js/penalties.js): sets its own slow motion
       break;
     case 'fulltime':
       simulate(sdt, true);
@@ -249,14 +248,28 @@ function updateMatch(dt) {
   }
 }
 
+// what happens when a level match runs out of time: 'pens' (shootout), 'golden' (next goal wins) or 'draw'
+function drawRule() { return M.cfg.draw === 'pens' && !MECH.pens.enabled ? 'golden' : M.cfg.draw; }
+function timeUp() {
+  M.timeLeft = 0;
+  const rule = M.teams[0].score === M.teams[1].score ? drawRule() : null;
+  if (rule === 'pens') startPens();
+  else if (rule === 'golden') {
+    M.golden = true; SFX.whistle(); SFX.whistle(); flash(0.6, '#ffd84a');
+    say(COMMENTARY.golden, {}, 3);
+    if (M.phase === 'goal') { M.kickTeam = M.goalTeam === M.teams[0] ? 1 : 0; resetKickoff(M.kickTeam); } // the kick-off screen announces it
+    else M.bigText = { str: 'GOLDEN GOAL!', sub: 'Next goal wins!', t: 0, life: 2.4, color: '#ffd84a' };
+  } else endMatch();
+}
+
 function endMatch() {
   M.phase = 'fulltime'; M.phaseT = 0; SFX.whistle(true); SFX.cheer(1.2);
   const [a, b] = M.teams;
-  const win = a.score === b.score ? null : (a.score > b.score ? a : b);
+  const win = M.pens ? M.pens.winner : a.score === b.score ? null : (a.score > b.score ? a : b);
   M.winner = win;
   for (const p of M.all) { p.celebrate = win ? p.team === win : false; p.charging = false; }
   fullTimeVoices(win);
-  M.bigText = { str: 'FULL TIME!', sub: win ? `${win.name} win!` : 'A draw! Everyone loses!', t: 0, life: 4.5, color: '#fff' };
+  M.bigText = { str: 'FULL TIME!', sub: win ? `${win.name} win${M.pens ? ' on penalties' : ''}!` : 'A draw! Everyone loses!', t: 0, life: 4.5, color: '#fff' };
   say(COMMENTARY.fulltime, {}, 3);
   M.ball.owner = null;
 }
@@ -2572,6 +2585,7 @@ function updateCamera(dt) {
   if (hums.length === 1 && M.phase === 'play') { tx = lerp(b.x, hums[0].x, 0.25); ty = lerp(b.y, hums[0].y, 0.25); }
   if (M.phase === 'cine' && M.cine) { tx = M.cine.p.x; ty = M.cine.p.y; tz = base * 1.5; }
   else if (M.phase === 'hyper' && M.hyper) { tx = M.hyper.p.x; ty = M.hyper.p.y; tz = base * 1.4; }
+  else if (M.pens) { tx = FW - 150; ty = FH / 2; tz = base * 1.5; } // shootout: a fixed view of the spot and the goal
   else if (M.skillMove || (M.skillFx && M.skillFx.t < M.skillFx.life - 0.4)) { const sp = M.skillMove ? M.skillMove.p : b; tx = sp.x; ty = sp.y; tz = base * 1.3; } // 10. push in on the skill move
   else if (M.phase === 'goal' && M.phaseT < 2.5) { tz = base * 1.22; }
   else if (b.super) { tz = base * 1.1; }

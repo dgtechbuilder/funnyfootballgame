@@ -247,6 +247,7 @@ function renderMatch(screen) {
     else drawEmoji(c, '🌩️', PX(h.x, h.y, 380), PY(h.y, 380), 90 * KZ(h.y));
   }
 
+  if (M.phase === 'pens') drawPensAim(c);
   // overhead labels (bubbles, player tags) on top of everything
   for (const p of M.all) if (!p.hidden) drawPlayerOverlay(c, p);
   c = Scene.end(screen); // from here on (fades, HUD) draw straight onto the full-resolution screen
@@ -523,7 +524,7 @@ function drawPlayerOverlay(c, p) {
     c.fillStyle = col; c.beginPath(); c.moveTo(x - 9, ty - 12); c.lineTo(x + 9, ty - 12); c.lineTo(x, ty); c.closePath(); c.fill();
     c.strokeStyle = '#000'; c.lineWidth = 2; c.stroke();
     text(c, p.humanH.label, x, ty - 23, 17, col, 'center', '#000', 4);
-    if (p.abilityCD <= 0) drawEmoji(c, (p.role === 'captain' ? p.team.cap.signature : p.team.cap.squad).icon, x + 24, ty - 22, 18, false, Math.sin(M.time * 6) * 0.25);
+    if (p.abilityCD <= 0 && !M.pens) drawEmoji(c, (p.role === 'captain' ? p.team.cap.signature : p.team.cap.squad).icon, x + 24, ty - 22, 18, false, Math.sin(M.time * 6) * 0.25);
     if (p.humanH.switchFx > 0) { c.globalAlpha = p.humanH.switchFx * 2; c.strokeStyle = col; c.lineWidth = 3; c.beginPath(); c.arc(x, y - 30 * s, 40 * s * (1.5 - p.humanH.switchFx), 0, TAU); c.stroke(); c.globalAlpha = 1; }
   }
   if (p.hasOrb) drawOrb(c, x - 26 * s, top + 4, 9 * s);
@@ -825,6 +826,7 @@ function drawHUD(c) {
     text(c, t.cap.short.toUpperCase(), VW / 2 + sd * w * 0.25, y + h * 0.5, 20 * u, '#fff', 'center', '#000', 4 * u);
     const pop = t.itemFlash > 0 ? 1 + t.itemFlash * 0.3 : 1;
     text(c, String(t.score), VW / 2 + sd * 52 * u, y + h * 0.53, 40 * u * (M.phase === 'goal' && M.goalTeam === t ? 1 + Math.max(0, 0.6 - M.phaseT) : 1), '#fff', 'center', '#000', 5 * u);
+    if (M.pens) { drawPensRow(c, t, sd, x, y, w, h, u); continue; } // shootout: no items or powers, show the kicks instead
     // item slots
     for (let i = 0; i < 2; i++) {
       const sx = sd < 0 ? x + 20 * u + i * 46 * u : x + w - 20 * u - 40 * u - i * 46 * u, sy = y + h + 6 * u;
@@ -852,10 +854,11 @@ function drawHUD(c) {
   }
   // clock
   let clock;
-  if (M.golden) clock = 'GOLDEN';
+  const word = M.pens ? 'PENS' : M.golden ? 'GOLDEN' : null; // instead of the time
+  if (word) clock = word;
   else { const tl = Math.max(0, Math.ceil(M.timeLeft)); clock = `${Math.floor(tl / 60)}:${String(tl % 60).padStart(2, '0')}`; }
   const urgent = !M.golden && M.timeLeft < 10 && M.phase === 'play';
-  text(c, clock, VW / 2, y + h * 0.52, (M.golden ? 18 : 26) * u * (urgent ? 1 + 0.15 * Math.abs(Math.sin(M.time * 6)) : 1), M.golden ? '#ffd84a' : urgent ? '#ff6b6b' : '#ffffff', 'center', '#000', 4 * u);
+  text(c, clock, VW / 2, y + h * 0.52, (word ? 18 : 26) * u * (urgent ? 1 + 0.15 * Math.abs(Math.sin(M.time * 6)) : 1), word ? '#ffd84a' : urgent ? '#ff6b6b' : '#ffffff', 'center', '#000', 4 * u);
 
   // commentary ticker
   if (M.comm.t > 0 && M.comm.text) {
@@ -921,6 +924,7 @@ function drawHUD(c) {
     text(c, n.sub, VW / 2, ny + 60 * u, Math.min(13 * u, nw / (n.sub.length * 0.55)), '#ffe066', 'center', '#000', 2);
     c.globalAlpha = 1;
   }
+  if (M.phase === 'pens') drawPensHelp(c, u);
   if (M.phase === 'hyper' && M.hyper) drawHyperOverlay(c, u);
   if (M.phase === 'intro') {
     const t = M.phaseT;
