@@ -522,7 +522,7 @@ CHAR_STYLES.pixelInner = Object.assign({}, CHAR_STYLES.pixel, { pixel: false });
 // A small right-aligned tag naming the team's art style (captain select)
 function styleBadge(c, cap, right, y, size) {
   const st = CHAR_STYLES[cap.style || 'blocky'];
-  if (!st || st.painted) return; // every captain is painted now, so the tag would say nothing
+  if (!st) return;
   const label = `🎨 ${st.name}`;
   c.font = `${size}px ${FONT}`;
   const w = c.measureText(label).width + size * 1.2, h = size * 1.6;

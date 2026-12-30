@@ -11,6 +11,8 @@
 CHAR_STYLES.painted = { name: 'PAINTED', desc: 'Loose brushwork and oversized streetwear', painted: true,
   rig: { hip: 36, sh: 58, tw: 21 } };
 
+const isPainted = style => !!(CHAR_STYLES[style] && CHAR_STYLES[style].painted);  // painted figures stand taller than the others
+
 // Outfits. w: body width, hip/sh/head: proportions, coat: how far the jacket hangs below the hip,
 // legs: trouser colour, cuff: rolled hem, shoe, baggy: trouser width, gear: headgear (PT_GEAR)
 const PT_FITS = {

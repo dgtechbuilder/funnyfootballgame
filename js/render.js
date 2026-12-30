@@ -488,7 +488,7 @@ function drawPlayerEnt(c, p) {
   if (p.state === 'tea') { drawEmoji(c, '🍵', x + 22 * s, y - 34 * s, 22 * s); if (Math.random() < 0.05) part({ x: p.x + 20, y: p.y, z: 60, vz: 40, life: 0.8, max: 0.8, size: 8, color: '#ffffff', kind: 'smoke' }); }
   if (p.state === 'ears') drawEmoji(c, '🙉', x + 24 * s, y - 80 * s, 22 * s, false, Math.sin(M.time * 20) * 0.2);
   if (p.antic) drawEmoji(c, p.antic.icon, x + 22 * s, y - 50 * s, 24 * s, false, Math.sin(M.time * 3) * 0.2);
-  if (p.fx.snow > 0 && p.state !== 'down') { const sc = M.stadium.wallFx === 'sand' ? '#e2bf7c' : '#ffffff'; ellipse(c, x, y - 72 * s, 14 * s, 8 * s, sc, '#cba', 1); circle(c, x - 2 * s, y - 79 * s, 6 * s, sc); }
+  if (p.fx.snow > 0 && p.state !== 'down') { const sc = M.stadium.wallFx === 'sand' ? '#e2bf7c' : '#ffffff'; const hy = isPainted(p.team.cap.style) ? 74 : 64; ellipse(c, x, y - hy * s, 15 * s, 8 * s, sc, '#cba', 1); circle(c, x - 2 * s, y - (hy + 8) * s, 6.5 * s, sc); }
   if (p.state === 'down' && p.z <= 5) {
     for (let i = 0; i < 3; i++) {
       const a = M.time * 6 + i * TAU / 3;
@@ -518,7 +518,7 @@ function skillPose(p) {
 function drawPlayerOverlay(c, p) {
   const x = PX(p.x, p.y, p.z), y = PY(p.y, p.z);
   const s = playerScale(p);
-  const top = y - 98 * s - (p.state === 'down' ? -30 * s : 0);
+  const top = y - (isPainted(p.team.cap.style) ? 98 : 86) * s - (p.state === 'down' ? -30 * s : 0);
   if (p.human && p.humanH && M.phase !== 'fulltime') {
     const col = p.humanH.color, bob = Math.sin(M.time * 6) * 3;
     const ty = top - 6 + bob;
@@ -830,7 +830,7 @@ function drawHUD(c) {
     const cx = VW / 2 + sd * w * 0.36;
     c.fillStyle = t.kit; rrect(c, sd < 0 ? x + 6 * u : x + w - 6 * u - 58 * u, y + 6 * u, 58 * u, h - 12 * u, 10 * u); c.fill();
     c.save(); c.beginPath(); rrect(c, sd < 0 ? x + 6 * u : x + w - 6 * u - 58 * u, y + 6 * u, 58 * u, h - 12 * u, 10 * u); c.clip();
-    drawCharacter(c, portraitDesc(t.cap, 'captain', t.kit, M.time, { face: sd < 0 ? 0.3 : Math.PI - 0.3, expr: M.goalTeam === t && M.phase === 'goal' ? 'happy' : (M.goalTeam && M.goalTeam !== t && M.phase === 'goal' ? 'hurt' : 'normal') }), (sd < 0 ? x + 35 * u : x + w - 35 * u), y + h + 38 * u, 1.0 * u);
+    drawCharacter(c, portraitDesc(t.cap, 'captain', t.kit, M.time, { face: sd < 0 ? 0.3 : Math.PI - 0.3, expr: M.goalTeam === t && M.phase === 'goal' ? 'happy' : (M.goalTeam && M.goalTeam !== t && M.phase === 'goal' ? 'hurt' : 'normal') }), (sd < 0 ? x + 35 * u : x + w - 35 * u), y + h + (isPainted(t.cap.style) ? 38 : 34) * u, (isPainted(t.cap.style) ? 1 : 1.05) * u);
     c.restore();
     text(c, t.cap.short.toUpperCase(), VW / 2 + sd * w * 0.25, y + h * 0.5, 20 * u, '#fff', 'center', '#000', 4 * u);
     const pop = t.itemFlash > 0 ? 1 + t.itemFlash * 0.3 : 1;
