@@ -6,7 +6,7 @@ Monate Cup is a chaotic, arcade-style football game for 1–6 players that runs 
 
 - **Teams:** 4 outfield players plus a goalkeeper, led by larger-than-life captains from across Africa.
 - **View:** a low, side-on broadcast camera.
-- **Characters:** every team is drawn in its own 3D style (blocky, anime, claymation, realistic, voxel, low-poly, painted streetwear, papercraft, chibi and retro pixel), and the players turn to face where they run. The animals are light 2D anime-style sprites. See [Team art styles](#team-art-styles).
+- **Characters:** every player is drawn in one painted streetwear look: loose brushwork, an oversized jacket in the team colour, rolled trousers and chunky hi-tops. The players turn to face where they run. The animals are light 2D anime-style sprites. See [Team art styles](#team-art-styles).
 - **Almost no assets:** everything in play is drawn and synthesized in code, including the amapiano soundtrack (log drums, shakers and jazzy piano chords), the vuvuzelas and the players' voices. The only images are two small menu portraits (Amara and Tendai, in `art/`), fetched the first time their menu is shown.
 - **Players talk back:** they yelp "EISH!", "CHAI!" and "HAIBO!" when flattened, shout "E DON ENTER!" and ululate after goals, and sulk "WAHALA..." when they lose. Tackles thump, the net swishes and rattles, keeper gloves smack and the crowd goes "OOOH" at the woodwork.
 - **No build step to play:** just open the page. The published site is bundled and minified automatically.
@@ -367,26 +367,13 @@ These all sit on top of each stadium's own hazards: lightning, power cuts, meteo
 
 ### Team art styles
 
-Each team plays in its own 3D look, worn by the captain, the squad and the keeper. The style is shown on a purple tag on the captain screen and in the Characters gallery.
+Every captain, squad and keeper is drawn in the **painted streetwear** style (`js/painted.js`): flat planes of colour with rough brush-cut edges, a pale light side and a cool dark side, crease strokes and dry-brush bristles, and no outlines. The jacket is the team colour; the cuffs, hem and captain's patch are the second colour. Players put their hands in their pockets when they stand still.
 
-| Team | Captain | Style |
-|---|---|---|
-| Danfo Demolition FC | Dayo | **Blocky:** chunky Roblox-style blocks |
-| Rift Valley Rockets | Kip | **Anime:** spiky hair, big shiny eyes, cel shading |
-| Black Star Bandits | Auntie Ama | **Claymation:** squishy, glossy plasticine |
-| Nile Crocodiles | Hamada | **Realistic:** life-like proportions and soft light |
-| Wahala Labs United | Dr Wahala | **Voxel:** Minecraft-style cubes and pixel faces |
-| Teranga Tea Party | Madame Fatou | **Low-poly:** sharp faceted polygons |
-| Soweto Groove Machine | Sipho | **Painted:** loose brushwork, oversized jacket, rolled trousers, hi-tops |
-| Serengeti Stampede | Juma | **Papercraft:** cut-out paper with a white edge |
-| Kampala Kids XI | Amara | **Chibi:** huge heads, tiny bodies, blushing cheeks |
-| Bulawayo Bolts | Tendai | **Retro pixel:** a chunky 16-bit sprite |
+Each captain's outfit is one line in `PT_FITS` (body width, coat length, trousers, shoes, headgear and extras such as shades or a moustache). Hats and hair are in `PT_GEAR`. Rough edges and paint grain are only drawn when a figure is big on screen, which keeps matches light.
 
-To change a team's style, set `style` on its captain in `js/data.js` (the names are the keys of `CHAR_STYLES` in `js/styles.js`). Fan-suggested captains use the blocky style. The comic book style (`comic`) is not worn by any team at the moment.
+The earlier 3D styles (blocky, anime, clay, realistic, voxel, low-poly, comic, paper, chibi and pixel) are still in `js/styles.js`. To put a team in one, set `style` on its captain in `js/data.js` to a key of `CHAR_STYLES`; the captain screen then shows a tag naming each team's style. Fan-suggested captains wear the style of the captain they look like.
 
-The painted style lives in `js/painted.js`. It has an outfit ready for every captain (`PT_FITS`, with hats and hair in `PT_GEAR`), so setting `style: 'painted'` is all it takes to paint another team.
-
-**💡 Suggest a character:** a form for a new captain (name and country, plus nickname, team, backstory, power idea, super strike name, catchphrase, look, kit colour and skin tone). Saved suggestions appear in the gallery with their own blocky portrait. **Send** opens a pre-filled GitHub issue on this repository (needs a free GitHub account); **Copy** puts the text on the clipboard instead.
+**💡 Suggest a character:** a form for a new captain (name and country, plus nickname, team, backstory, power idea, super strike name, catchphrase, look, kit colour and skin tone). Saved suggestions appear in the gallery with their own painted portrait. **Send** opens a pre-filled GitHub issue on this repository (needs a free GitHub account); **Copy** puts the text on the clipboard instead.
 
 ---
 

@@ -18,7 +18,7 @@ const FanChars = {
   // a captain-shaped object so the normal character renderer can draw a suggestion
   asCap(f) {
     const base = CAPTAINS.find(c => c.id === f.look) || CAPTAINS[0];
-    return { id: base.id, color: f.kit || '#e8433a', color2: shade(f.kit || '#e8433a', -0.55), skin: f.skin || SKINS[2], sidekickHat: base.sidekickHat };
+    return { id: base.id, color: f.kit || '#e8433a', color2: shade(f.kit || '#e8433a', -0.55), skin: f.skin || SKINS[2], sidekickHat: base.sidekickHat, style: base.style };
   },
   issueText(f) {
     const rows = [['Name', f.name], ['Country', f.country], ['Nickname', f.nick], ['Team name', f.team], ['Personality / backstory', f.bio],
@@ -122,7 +122,7 @@ Object.assign(App, {
         ty += 17 * u;
       });
       ty += 4 * u;
-      if (CHAR_STYLES[cap.style]) line(`🎨 ${CHAR_STYLES[cap.style].name} STYLE: ${CHAR_STYLES[cap.style].desc}`, 12.5 * u, '#c9a7ff', FONT_UI);
+      if (stylesDiffer() && CHAR_STYLES[cap.style]) line(`🎨 ${CHAR_STYLES[cap.style].name} STYLE: ${CHAR_STYLES[cap.style].desc}`, 12.5 * u, '#c9a7ff', FONT_UI);
       line(`🌟 SUPER: ${cap.superName}`, 13 * u, '#ff8fd0');
       line(`${cap.signature.icon} ${cap.signature.name}: ${cap.signature.desc}`, 12.5 * u, '#ffb066', FONT_UI);
       line(`${cap.squad.icon} SQUAD ${cap.squad.name}: ${cap.squad.desc}`, 12.5 * u, '#9cf', FONT_UI);
