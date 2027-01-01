@@ -520,9 +520,10 @@ function drawPixelCharacter(c, o, x, y, s) {
 CHAR_STYLES.pixelInner = Object.assign({}, CHAR_STYLES.pixel, { pixel: false });
 
 // A small right-aligned tag naming the team's art style (captain select)
+const stylesDiffer = () => CAPTAINS.some(k => k.style !== CAPTAINS[0].style); // no point naming the style when every team wears the same one
 function styleBadge(c, cap, right, y, size) {
   const st = CHAR_STYLES[cap.style || 'blocky'];
-  if (!st) return;
+  if (!st || !stylesDiffer()) return;
   const label = `🎨 ${st.name}`;
   c.font = `${size}px ${FONT}`;
   const w = c.measureText(label).width + size * 1.2, h = size * 1.6;
